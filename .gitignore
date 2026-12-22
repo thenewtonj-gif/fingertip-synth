@@ -1,0 +1,30 @@
+# Things that are downloaded or generated, so they are not kept in version control.
+
+# Libraries downloaded by "npm install"
+node_modules
+
+# The packed app made by "npm run build"
+dist
+
+# Hand tracking engine files, copied out of node_modules by "npm install"
+# (see scripts/copy-tracking-files.mjs)
+public/mediapipe
+
+# Python leftovers from the analysis folder
+__pycache__
+*.pyc
+.venv
+
+# Recorded sessions you drop into the analysis folder
+analysis/sessions/*
+!analysis/sessions/README.md
+
+# Logs and editor files
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# Histories of real people, if you choose to write them in here (--out)
+analysis/fingertip-history

@@ -1,0 +1,23 @@
+session,name,date,time,started_at,hand,task,measure,value,unit
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,tap-right,taps,66,count
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,tap-right,rate,4.4930,taps per second
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,tap-right,mean_interval_ms,222.5689,ms
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,tap-right,interval_cv_pct,7.0504,%
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,tap-right,amplitude_mm,65.0979,mm
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,tap-right,amplitude,0.7394,palm lengths
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,tap-right,amplitude_cv_pct,1.0981,%
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,tap-right,opening_speed_mm_s,651.7260,mm per second
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,tap-right,amplitude_change_pct,-0.0536,%
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,tap-right,amplitude_trend_pct_per_10_taps,-0.0077,% per 10 taps
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,tap-right,hesitations,0,count
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,tap-left,taps,42,count
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,tap-left,rate,2.8671,taps per second
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,tap-left,mean_interval_ms,348.7825,ms
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,tap-left,interval_cv_pct,24.7232,%
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,tap-left,amplitude_mm,52.8124,mm
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,tap-left,amplitude,0.6000,palm lengths
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,tap-left,amplitude_cv_pct,14.3580,%
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,tap-left,opening_speed_mm_s,350.0459,mm per second
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,tap-left,amplitude_change_pct,-28.0972,%
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,tap-left,amplitude_trend_pct_per_10_taps,-11.6967,% per 10 taps
+fingertip_tapping_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,tap-left,hesitations,1,count

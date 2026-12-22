@@ -1,0 +1,125 @@
+{
+  "format": "fingertip-synth-session",
+  "formatVersion": "1.4",
+  "app": {
+    "name": "make_example_tests.py",
+    "version": "1"
+  },
+  "session": {
+    "id": "tapping_example",
+    "name": "Example player",
+    "startedAt": "2026-01-03T10:00:00.000Z",
+    "startedLocal": "2026-01-03T10:00:00",
+    "utcOffsetMinutes": 0,
+    "timeZone": "UTC",
+    "durationSeconds": 38.1,
+    "frameCount": 1144,
+    "meanFrameRate": 30.0,
+    "notes": "MADE-UP DATA for testing the tapping report. See addOns.simulation for the true values."
+  },
+  "files": {
+    "frames": "fingertip_tapping_example_frames.csv",
+    "meta": "fingertip_tapping_example_meta.json"
+  },
+  "timing": {
+    "unit": "milliseconds since the first recorded frame",
+    "source": "capture",
+    "firstFrameDelayMs": 11.0
+  },
+  "camera": {
+    "label": "simulated camera",
+    "width": 1280,
+    "height": 720,
+    "frameRate": 30.0,
+    "requested": {
+      "width": 1280,
+      "height": 720,
+      "frameRate": 30.0
+    }
+  },
+  "tracking": {
+    "library": "none (simulated)",
+    "libraryVersion": "",
+    "model": "",
+    "engine": "",
+    "maxHands": 2,
+    "swapHandedness": false
+  },
+  "coordinates": {
+    "image": "x and y are fractions of the camera picture (0..1), x from its left edge, y from its top edge, NOT mirrored.",
+    "world": "wx, wy, wz are metres measured from the centre of the hand, as estimated by the tracker.",
+    "hands": "left and right are the player's own left and right hands."
+  },
+  "columns": {
+    "count": 262,
+    "pattern": "{hand}_{landmark}_{axis}, for example left_index_tip_x"
+  },
+  "instrument": {},
+  "events": [
+    {
+      "t_ms": 4000.0,
+      "type": "task",
+      "phase": "start",
+      "task": "tap-right"
+    },
+    {
+      "t_ms": 19000.0,
+      "type": "task",
+      "phase": "end",
+      "task": "tap-right"
+    },
+    {
+      "t_ms": 23000.0,
+      "type": "task",
+      "phase": "start",
+      "task": "tap-left"
+    },
+    {
+      "t_ms": 38000.0,
+      "type": "task",
+      "phase": "end",
+      "task": "tap-left"
+    }
+  ],
+  "addOns": {
+    "simulation": {
+      "truth": {
+        "right": {
+          "ratePerSecond": 4.5,
+          "meanAmplitude": 0.75,
+          "amplitudeChangePct": 0.0,
+          "hesitations": 0
+        },
+        "left": {
+          "ratePerSecond": 2.864,
+          "meanAmplitude": 0.6035,
+          "amplitudeChangePct": -28.71,
+          "hesitations": 1
+        }
+      }
+    }
+  },
+  "measurement": {
+    "test": "tapping",
+    "protocol": {
+      "id": "finger-tapping",
+      "version": "1.0",
+      "prepareSeconds": 4.0,
+      "tasks": [
+        {
+          "id": "tap-right",
+          "seconds": 15.0
+        },
+        {
+          "id": "tap-left",
+          "seconds": 15.0
+        }
+      ]
+    },
+    "result": {
+      "completed": true,
+      "live": {}
+    }
+  },
+  "browser": "none (simulated)"
+}

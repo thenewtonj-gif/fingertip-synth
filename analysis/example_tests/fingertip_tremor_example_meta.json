@@ -1,0 +1,96 @@
+{
+  "format": "fingertip-synth-session",
+  "formatVersion": "1.4",
+  "app": {
+    "name": "make_example_tests.py",
+    "version": "1"
+  },
+  "session": {
+    "id": "tremor_example",
+    "name": "Example player",
+    "startedAt": "2026-01-03T10:00:00.000Z",
+    "startedLocal": "2026-01-03T10:00:00",
+    "utcOffsetMinutes": 0,
+    "timeZone": "UTC",
+    "durationSeconds": 60.0,
+    "frameCount": 1801,
+    "meanFrameRate": 30.0,
+    "notes": "MADE-UP DATA for testing the tremor report. See addOns.simulation for the true values."
+  },
+  "files": {
+    "frames": "fingertip_tremor_example_frames.csv",
+    "meta": "fingertip_tremor_example_meta.json"
+  },
+  "timing": {
+    "unit": "milliseconds since the first recorded frame",
+    "source": "capture",
+    "firstFrameDelayMs": 11.0
+  },
+  "camera": {
+    "label": "simulated camera",
+    "width": 1280,
+    "height": 720,
+    "frameRate": 30.0,
+    "requested": {
+      "width": 1280,
+      "height": 720,
+      "frameRate": 30.0
+    }
+  },
+  "tracking": {
+    "library": "none (simulated)",
+    "libraryVersion": "",
+    "model": "",
+    "engine": "",
+    "maxHands": 2,
+    "swapHandedness": false
+  },
+  "coordinates": {
+    "image": "x and y are fractions of the camera picture (0..1), x from its left edge, y from its top edge, NOT mirrored.",
+    "world": "wx, wy, wz are metres measured from the centre of the hand, as estimated by the tracker.",
+    "hands": "left and right are the player's own left and right hands."
+  },
+  "columns": {
+    "count": 262,
+    "pattern": "{hand}_{landmark}_{axis}, for example left_index_tip_x"
+  },
+  "instrument": {},
+  "events": [],
+  "addOns": {
+    "simulation": {
+      "truth": {
+        "right": {
+          "tremorHz": 5.0,
+          "tremorRmsMm": 1.0607
+        },
+        "left": {
+          "tremorHz": null,
+          "tremorRmsMm": 0.0
+        },
+        "stillSpansSeconds": [
+          [
+            15.0,
+            25.0
+          ],
+          [
+            40.0,
+            48.0
+          ]
+        ]
+      }
+    }
+  },
+  "measurement": {
+    "test": "tremor",
+    "protocol": {
+      "id": "tremor-while-playing",
+      "version": "1.0",
+      "minutes": 1.0
+    },
+    "result": {
+      "completed": true,
+      "seconds": 60.0
+    }
+  },
+  "browser": "none (simulated)"
+}

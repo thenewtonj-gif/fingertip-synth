@@ -1,0 +1,30 @@
+Example player  -  Sat 3 Jan 2026, 10:00
+Tremor and steadiness while playing
+
+Frame rate 30 per second: tremor band 3.5-14.2 Hz.
+At this frame rate tremor above about 10 Hz cannot be measured reliably.
+
+Left hand                              hand   fingertip
+  Seconds analysed                        58 s        58 s
+  Tremor size (RMS)                    0.18 mm     0.18 mm
+  Main frequency                        8.2 Hz      9.2 Hz
+  Regularity                              0.17        0.15
+    while held still                   0.17 mm     0.16 mm
+    while moving                       0.19 mm     0.18 mm
+  Share of time held still                0.31        0.31
+  -> Below the tracker's noise level: no measurable tremor.
+
+Right hand                              hand   fingertip
+  Seconds analysed                        58 s        58 s
+  Tremor size (RMS)                    1.07 mm     1.07 mm
+  Main frequency                        5.0 Hz      5.0 Hz
+  Regularity                              0.98        0.98
+    while held still                   1.08 mm     1.06 mm
+    while moving                       1.07 mm     1.08 mm
+  Share of time held still                0.34        0.34
+  -> A regular rhythm at 5.0 Hz (4-6 Hz: the range of rest/parkinsonian tremor and slow essential tremor).
+
+Estimates from one camera, for comparing over time. Not a diagnosis.
+
+Saved the numbers: ../example_tests/fingertip_tremor_example_tremor_results.csv
+Saved the picture: ../example_tests/fingertip_tremor_example_tremor_report.png

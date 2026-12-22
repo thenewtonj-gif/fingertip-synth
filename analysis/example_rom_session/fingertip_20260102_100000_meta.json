@@ -1,0 +1,203 @@
+{
+  "format": "fingertip-synth-session",
+  "formatVersion": "1.2",
+  "app": {
+    "name": "make_example_rom_session.py",
+    "version": "1"
+  },
+  "session": {
+    "id": "20260102_100000",
+    "name": "Example player",
+    "startedAt": "2026-01-02T10:00:00.000Z",
+    "startedLocal": "2026-01-02T10:00:00",
+    "utcOffsetMinutes": 0,
+    "timeZone": "UTC",
+    "durationSeconds": 55.0,
+    "frameCount": 1634,
+    "meanFrameRate": 29.691,
+    "notes": "MADE-UP DATA for testing the range of motion analysis. See addOns.simulation for the true values."
+  },
+  "files": {
+    "frames": "fingertip_20260102_100000_frames.csv",
+    "meta": "fingertip_20260102_100000_meta.json"
+  },
+  "timing": {
+    "unit": "milliseconds since the first recorded frame",
+    "source": "capture",
+    "firstFrameDelayMs": 12.0
+  },
+  "camera": {
+    "label": "simulated camera",
+    "width": 1280,
+    "height": 720,
+    "frameRate": 30.0,
+    "requested": {
+      "width": 1280,
+      "height": 720,
+      "frameRate": 30.0
+    }
+  },
+  "tracking": {
+    "library": "none (simulated)",
+    "libraryVersion": "",
+    "model": "",
+    "engine": "",
+    "maxHands": 2,
+    "swapHandedness": false
+  },
+  "coordinates": {
+    "image": "x and y are fractions of the camera picture (0..1), x from its left edge, y from its top edge, NOT mirrored. z is depth relative to the wrist on the same scale as x; negative is closer to the camera.",
+    "world": "wx, wy, wz are metres measured from the centre of the hand, as estimated by the tracker.",
+    "hands": "left and right are the player's own left and right hands."
+  },
+  "columns": {
+    "count": 262,
+    "pattern": "{hand}_{landmark}_{axis}, for example left_index_tip_x"
+  },
+  "instrument": {},
+  "events": [
+    {
+      "t_ms": 4000.404,
+      "type": "task",
+      "phase": "start",
+      "task": "rest"
+    },
+    {
+      "t_ms": 9000.685,
+      "type": "task",
+      "phase": "end",
+      "task": "rest"
+    },
+    {
+      "t_ms": 13000.121,
+      "type": "task",
+      "phase": "start",
+      "task": "fist"
+    },
+    {
+      "t_ms": 25000.066,
+      "type": "task",
+      "phase": "end",
+      "task": "fist"
+    },
+    {
+      "t_ms": 29000.719,
+      "type": "task",
+      "phase": "start",
+      "task": "spread"
+    },
+    {
+      "t_ms": 39000.045,
+      "type": "task",
+      "phase": "end",
+      "task": "spread"
+    },
+    {
+      "t_ms": 43000.84,
+      "type": "task",
+      "phase": "start",
+      "task": "thumb"
+    },
+    {
+      "t_ms": 54999.964,
+      "type": "task",
+      "phase": "end",
+      "task": "thumb"
+    }
+  ],
+  "addOns": {
+    "simulation": {
+      "truth": {
+        "left": {
+          "fistDeg": {
+            "mcp": 70.0,
+            "pip": 85.0,
+            "dip": 50.0
+          },
+          "openDeg": {
+            "mcp": 5.0,
+            "pip": 10.0,
+            "dip": 5.0
+          },
+          "totalActiveMotionDeg": 185.0,
+          "widestIndexPinkySpreadDeg": 32.0,
+          "closestIndexPinkySpreadDeg": 4.8,
+          "widestThumbAbductionDeg": 45.0,
+          "thumbReach": {
+            "index": 0.1,
+            "middle": 0.1,
+            "ring": 0.12,
+            "pinky": 0.45
+          },
+          "relaxedDeg": {
+            "mcp": 20.0,
+            "pip": 25.0,
+            "dip": 12.0
+          }
+        },
+        "right": {
+          "fistDeg": {
+            "mcp": 85.0,
+            "pip": 100.0,
+            "dip": 70.0
+          },
+          "openDeg": {
+            "mcp": -5.0,
+            "pip": 0.0,
+            "dip": 0.0
+          },
+          "totalActiveMotionDeg": 260.0,
+          "widestIndexPinkySpreadDeg": 48.0,
+          "closestIndexPinkySpreadDeg": 7.199999999999999,
+          "widestThumbAbductionDeg": 60.0,
+          "thumbReach": {
+            "index": 0.08,
+            "middle": 0.08,
+            "ring": 0.08,
+            "pinky": 0.08
+          },
+          "relaxedDeg": {
+            "mcp": 15.0,
+            "pip": 20.0,
+            "dip": 10.0
+          }
+        }
+      },
+      "worldNoiseMetres": 0.0006
+    }
+  },
+  "measurement": {
+    "protocol": {
+      "id": "hand-range-of-motion",
+      "version": "1.0",
+      "prepareSeconds": 4.0,
+      "tasks": [
+        {
+          "id": "rest",
+          "seconds": 5.0
+        },
+        {
+          "id": "fist",
+          "seconds": 12.0
+        },
+        {
+          "id": "spread",
+          "seconds": 10.0
+        },
+        {
+          "id": "thumb",
+          "seconds": 12.0
+        }
+      ]
+    },
+    "angles": {
+      "source": "world landmarks",
+      "convention": "degrees; 0 = straight, positive = bent towards the palm, negative = bent backwards"
+    },
+    "result": {
+      "completed": true,
+      "live": {}
+    }
+  },
+  "browser": "none (simulated)"
+}

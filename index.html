@@ -1,0 +1,388 @@
+<!doctype html>
+<!--
+  =============================================================================
+   index.html  -  THE PAGE
+  =============================================================================
+   This file is the skeleton of what you see: the camera picture on the left
+   and the control panel on the right. It contains no logic. Every element
+   that the code needs to find has an "id", and src/ui/controls.ts looks the
+   elements up by those ids.
+
+   Looks (colours, sizes, layout) are in src/style.css.
+   Behaviour starts in src/main.ts, loaded by the last line of this file.
+  =============================================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fingertip Synth</title>
+    <!-- PRIVACY, ENFORCED BY THE BROWSER (i1.00)
+         The page may only fetch files from its own address. The hand tracking
+         library (MediaPipe) would otherwise send usage statistics to Google.
+         If you ever add a service the app must talk to, list its address here.
+         (ws://localhost is only for "npm run dev".) -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: ws://localhost:5173" />
+    <!-- The small picture in the browser tab (the file is public/favicon.svg). -->
+    <meta name="description" content="An instrument you play with your fingertips in front of a webcam. Runs in your browser; the camera picture never leaves your computer." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- ===================================================================
+           LEFT: THE STAGE (camera picture with drawings on top)
+           =================================================================== -->
+      <section id="stage" class="stage">
+        <!-- The frame always has the same shape as the camera picture, so the
+             video and the drawings on top of it line up exactly. -->
+        <div id="frame" class="frame">
+          <!-- The camera picture. Flipped like a mirror by CSS. -->
+          <video id="camera" playsinline muted></video>
+
+          <!-- The drawing surface that sits exactly on top of the video. -->
+          <canvas id="overlay"></canvas>
+
+          <!-- Small status line in the top-left corner. -->
+          <div id="hud" class="hud" hidden>
+            <span id="hud-status">starting</span>
+            <span id="hud-recording" class="hud-recording" hidden>REC 0:00</span>
+          </div>
+
+          <!-- The beat lights and the looper's messages (v0.10). -->
+          <div id="beat-hud" class="beat-hud" hidden>
+            <div id="beat-lights" class="beat-lights"></div>
+            <span id="loop-message"></span>
+          </div>
+
+          <!-- Live gesture numbers ("Show numbers" checkbox). -->
+          <pre id="numbers" class="numbers" hidden></pre>
+        </div>
+
+        <!-- The piano keys under the picture (v0.7): the notes sounding now
+             light up. Drawn by src/visuals/piano-strip.ts. -->
+        <canvas id="piano" class="piano" hidden></canvas>
+
+        <!-- Shown before the instrument has been started. -->
+        <div id="start-screen" class="cover">
+          <h1>Fingertip Synth</h1>
+          <p id="app-version" class="status"></p>
+          <p>An instrument you play with your fingertips in front of the camera.</p>
+          <button id="start-button" class="big-button">Start</button>
+          <p id="start-status" class="status">Your browser will ask to use the camera. Say yes. The first visit downloads about 25 MB, so it can take a minute.</p>
+          <ul class="start-notes">
+            <li><b>Sit</b> at arm's length from the camera, with light on your hands and both hands in the picture.</li>
+            <li><b>Listen</b> through the speakers or wired headphones. Bluetooth adds a delay.</li>
+            <li><b>Private:</b> the camera picture never leaves your computer, and nothing you record is uploaded.</li>
+          </ul>
+          <p id="phone-note" class="status" hidden>This is made for a computer with a webcam. On a phone or tablet it will be cramped and may run slowly.</p>
+          <div class="start-links">
+            <button data-help="play">How to play</button>
+            <button id="start-reports-button">Reports</button>
+            <button data-help="privacy">Privacy and credits</button>
+          </div>
+        </div>
+
+        <!-- Shown when something goes wrong. -->
+        <div id="error-box" class="error-box" hidden></div>
+      </section>
+
+      <!-- ===================================================================
+           RIGHT: THE CONTROL PANEL
+           =================================================================== -->
+      <aside id="panel" class="panel">
+        <!-- ----- How the instrument is played ----- -->
+        <section>
+          <h2>Play</h2>
+          <label>Way of playing <select id="mapping-select"></select></label>
+          <ul id="how-to-play" class="hint-list"></ul>
+          <label
+            >Playing hand
+            <select id="playing-hand-select">
+              <option value="right">Right</option>
+              <option value="left">Left</option>
+            </select>
+          </label>
+          <!-- How the theremin hand sings (v0.8). -->
+          <label
+            >Theremin style
+            <select id="theremin-style-select">
+              <option value="one-note">One note (palm height)</option>
+              <option value="every-finger">Every finger (each open finger sings its own note)</option>
+            </select>
+          </label>
+          <!-- Drones (v0.7): keep the theremin's note sounding. -->
+          <div class="row">
+            <button id="drone-button" disabled title="Keep the note the theremin is singing as a drone (D)">Add drone</button>
+            <button id="clear-drones-button" disabled title="Stop all drones (X)">Clear drones</button>
+          </div>
+          <p id="drone-status" class="status" hidden></p>
+        </section>
+
+        <!-- ----- Drums to play along with, and the looper (v0.10) ----- -->
+        <section>
+          <h2>Beat and loops</h2>
+          <label>Beat <select id="beat-select"></select></label>
+          <label
+            >Tempo (BPM): <output id="bpm-value"></output>
+            <input id="bpm-input" type="range" step="1" />
+          </label>
+          <label>Drums volume <input id="drum-level" type="range" min="0" max="100" step="1" /></label>
+          <div class="row">
+            <button id="drums-button" disabled title="Start or stop the drums (B)">Start beat</button>
+          </div>
+          <label>Loop length <select id="bars-select"></select></label>
+          <label>Loops volume <input id="loop-level" type="range" min="0" max="100" step="1" /></label>
+          <div class="row">
+            <button id="loop-record-button" disabled title="Record a loop, or one more layer, from the next bar (L)">Record loop</button>
+            <button id="loop-play-button" disabled title="Stop the loops, or play them again (S)">Stop loop</button>
+          </div>
+          <div class="row">
+            <button id="loop-undo-button" disabled title="Take away the newest layer (U)">Undo layer</button>
+            <button id="loop-clear-button" disabled title="Throw all layers away">Clear loop</button>
+          </div>
+          <p id="loop-hint" class="hint">Press Start on the left first.</p>
+        </section>
+
+        <!-- ----- Which notes are on the keyboard ----- -->
+        <section>
+          <h2>Notes</h2>
+          <div class="row">
+            <label>Key <select id="key-select"></select></label>
+            <label>Scale <select id="scale-select"></select></label>
+          </div>
+          <label>Keyboard <select id="layout-select"></select></label>
+          <label
+            >Columns (notes or chords across): <output id="columns-value">15</output>
+            <input id="columns-input" type="range" min="3" max="30" step="1" />
+          </label>
+          <label
+            >Thumb
+            <select id="thumb-select">
+              <option value="off">Off</option>
+              <option value="bass">Bass note (stick it out)</option>
+              <option value="melody">Melody (stick it out, swing it up or down)</option>
+            </select>
+          </label>
+        </section>
+
+        <!-- ----- What it sounds like ----- -->
+        <section>
+          <h2>Sound</h2>
+          <label>Sound <select id="sound-select"></select></label>
+          <p id="sound-description" class="hint"></p>
+          <p id="sound-status" class="status" hidden></p>
+          <label
+            >Theremin sound (theremins and drones)
+            <select id="theremin-sound-select"></select>
+          </label>
+          <label>Volume <input id="volume-input" type="range" min="0" max="100" step="1" /></label>
+          <label>Brightness <input id="brightness-input" type="range" min="0" max="100" step="1" /></label>
+          <label>Room <input id="room-input" type="range" min="0" max="100" step="1" /></label>
+          <p id="fixed-sound-hint" class="hint"></p>
+          <!-- The Sound maker (v0.4): built by src/ui/sound-maker.ts. -->
+          <details id="sound-maker" class="sound-maker">
+            <summary>Sound maker: shape this sound, save your own</summary>
+            <div id="sound-maker-body"></div>
+          </details>
+          <div class="row">
+            <button id="test-tone-button" disabled>Test tone</button>
+            <!-- Output level meter: the inner bar grows with the sound. -->
+            <div class="meter" title="Sound level"><div id="level-meter" class="meter-fill"></div></div>
+          </div>
+        </section>
+
+        <!-- ----- Live readout of the controls ----- -->
+        <section>
+          <h2>Controls right now</h2>
+          <div class="readouts">
+            <span>Loudness</span>
+            <div class="meter"><div id="meter-dynamics" class="meter-fill"></div></div>
+            <span>Brightness</span>
+            <div class="meter"><div id="meter-brightness" class="meter-fill"></div></div>
+            <span>Room</span>
+            <div class="meter"><div id="meter-reverb" class="meter-fill"></div></div>
+          </div>
+          <div class="badges">
+            <span id="badge-sustain" class="badge">Sustain</span>
+            <span id="badge-sharp" class="badge">Sharp</span>
+            <span id="badge-flat" class="badge">Flat</span>
+          </div>
+        </section>
+
+        <!-- ----- What is drawn, and tracking helpers ----- -->
+        <section>
+          <h2>View</h2>
+          <label class="check"><input id="toggle-grid" type="checkbox" /> Keyboard</label>
+          <label class="check"><input id="toggle-skeleton" type="checkbox" /> Hand skeleton</label>
+          <label class="check"><input id="toggle-trails" type="checkbox" /> Fingertip trails</label>
+          <label class="check"><input id="toggle-numbers" type="checkbox" /> Show numbers</label>
+          <label class="check"><input id="toggle-piano" type="checkbox" /> Piano keys</label>
+          <label class="check"><input id="toggle-smoothing" type="checkbox" /> Smoothing</label>
+          <label class="check"><input id="toggle-swap" type="checkbox" /> Swap left and right labels</label>
+        </section>
+
+        <!-- ----- Setup check (v0.8): light, frame rate, hands ----- -->
+        <section>
+          <h2>Setup check</h2>
+          <div class="row">
+            <button id="setup-button" disabled title="A 5-second check of the light, frame rate and hands (C)">Check setup</button>
+          </div>
+          <p class="hint">Runs by itself after Start. Hold both hands up, palms to the camera, while it checks.</p>
+          <ul id="setup-results" class="setup-results"></ul>
+        </section>
+
+        <!-- ----- Whose hands? (v0.11) ----- -->
+        <section>
+          <h2>Who</h2>
+          <label>Patient ID <input id="patient-id" type="text" maxlength="30" autocomplete="off" spellcheck="false" list="patient-list" placeholder="For example P001" /></label>
+          <datalist id="patient-list"></datalist>
+          <label>Name <input id="session-name" type="text" maxlength="60" autocomplete="off" placeholder="Optional. Saved with each recording" /></label>
+          <p class="hint">Use the same ID every time to follow one person: <b>Reports</b> shows their tests over time. With an ID, the name is not in the file names, but it is inside the info file. Leave it empty to keep it out.</p>
+          <button id="forget-patients" hidden title="Clears the IDs and names this browser remembers. Recordings are not touched.">Forget the list of IDs</button>
+        </section>
+
+        <!-- ----- Guided measurement tests (v0.6, more in v0.9) ----- -->
+        <section>
+          <h2>Measure</h2>
+          <label>Test
+            <select id="test-select" title="Which guided test the Start test button runs">
+              <option value="rom">Range of motion (about 1 min)</option>
+              <option value="tapping">Finger tapping (15 s each hand)</option>
+              <option value="rhythm">Rhythm: tap with the click, then alone</option>
+              <option value="independence">Finger independence (about 45 s)</option>
+            </select>
+          </label>
+          <label id="tempo-row">Metronome
+            <select id="tempo-select" title="Speed of the rhythm test's click">
+              <option value="60">60 BPM (slow)</option>
+              <option value="80">80 BPM</option>
+              <option value="100" selected>100 BPM</option>
+              <option value="120">120 BPM (fast)</option>
+            </select>
+          </label>
+          <div class="row">
+            <button id="test-button" disabled title="Start the chosen test. It records itself. (T)">Start test</button>
+            <button id="ready-button" disabled title="Rhythm test: you are locked on to the click (Space)">Ready</button>
+          </div>
+          <p class="hint" id="who-line"></p>
+          <p class="hint" id="test-hint">Follow the instructions on screen. The sound is off during a test, and the report opens by itself at the end.</p>
+          <h3>Steadiness while playing</h3>
+          <div class="row">
+            <select id="tremor-minutes" title="How long to record">
+              <option value="1">1 min</option>
+              <option value="2" selected>2 min</option>
+              <option value="3">3 min</option>
+              <option value="5">5 min</option>
+            </select>
+            <button id="tremor-button" disabled title="Record while you play, then measure tremor and steadiness (W)">Record while playing</button>
+          </div>
+          <p class="hint">Just play as usual, sound on, hands in the picture. The report opens at the end.</p>
+          <p class="hint">Estimates from a webcam, for fun and for comparing. <b>Not a diagnosis.</b></p>
+        </section>
+
+        <!-- ----- Reports and history (i1.00) ----- -->
+        <section>
+          <h2>Reports</h2>
+          <div class="row">
+            <button id="reports-button" title="All recordings on this computer, their reports, and tests over time (O)">Open reports</button>
+          </div>
+          <label class="check"><input id="toggle-download" type="checkbox" /> Also save each recording to Downloads</label>
+          <p class="hint">Recordings are kept in this browser, on this computer. The browser can clear them, so the files in Downloads are the safe copy.</p>
+        </section>
+
+        <!-- ----- Saving raw data for analysis ----- -->
+        <section>
+          <h2>Record</h2>
+          <div class="row">
+            <button id="record-button" disabled>Start recording</button>
+            <button id="marker-button" disabled title="Drop a time marker into the recording">Add marker</button>
+          </div>
+          <label>Notes for this session <textarea id="session-notes" rows="2" placeholder="Anything worth remembering about this take"></textarea></label>
+          <p class="hint">A recording is two files. If one is missing in Downloads, click its name below.</p>
+          <div id="saved-files" class="saved-files"></div>
+        </section>
+
+        <!-- ----- Keyboard shortcuts ----- -->
+        <section>
+          <h2>Keyboard shortcuts</h2>
+          <p class="hint">
+            <b>R</b> record on/off &nbsp; <b>M</b> marker &nbsp; <b>K</b> next key<br />
+            <b>T</b> start/stop the chosen test &nbsp; <b>O</b> reports<br />
+            <b>1 to 6</b> way of playing &nbsp; <b>G</b> keyboard &nbsp; <b>N</b> numbers<br />
+            <b>D</b> add drone &nbsp; <b>X</b> clear drones &nbsp; <b>P</b> piano keys<br />
+            <b>B</b> beat on/off &nbsp; <b>L</b> record loop / add layer<br />
+            <b>S</b> stop/play loop &nbsp; <b>U</b> undo layer<br />
+            <b>C</b> check setup (light, frame rate, hands)<br />
+            <b>Esc</b> stop all sound (loops are kept)
+          </p>
+          <div class="row">
+            <button data-help="play">How to play</button>
+            <button data-help="privacy">Privacy and credits</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- =====================================================================
+         WINDOWS THAT OPEN ON TOP (i1.00)
+         ===================================================================== -->
+
+    <!-- Reports and history. Filled in by src/ui/report-window.ts. -->
+    <dialog id="report-window" class="window" aria-label="Reports"></dialog>
+
+    <!-- Help. Opened by any button with data-help (src/ui/help.ts). -->
+    <dialog id="help-play" class="window" aria-label="How to play">
+      <div class="window-bar"><button data-close>Close</button></div>
+      <div class="paper">
+        <h1>How to play</h1>
+        <p>Press <b>Start</b> and allow the camera. Hold both hands up, palms to the camera, for the 5-second setup check. It tells you if the room is too dark.</p>
+        <h2>The first minute</h2>
+        <ol>
+          <li>In <b>Way of playing</b> you start with chords: each raised finger of your playing hand is a note. Raise two or three together.</li>
+          <li>The panel lists what each hand does in the current way of playing. Read those few lines first.</li>
+          <li>Press the number keys <b>1</b> to <b>6</b> to try the other ways. <b>5</b> adds a theremin to your other hand, and <b>6</b> makes both hands theremins.</li>
+          <li>Pick another <b>Sound</b>, or press <b>B</b> for a drum beat. <b>Esc</b> stops all sound.</li>
+        </ol>
+        <h2>The hand tests</h2>
+        <p>Under <b>Measure</b> are short tests: how far your fingers move, how fast and evenly you tap, how well you keep a beat, and how steady your hands are. Pick one and press <b>Start test</b>. The instructions appear on the picture and the report opens at the end.</p>
+        <p>To follow somebody over time, type the same <b>Patient ID</b> (any short code) every time. <b>Reports</b> then compares the days.</p>
+        <h2>If something is off</h2>
+        <ul>
+          <li><b>Notes stop or jump:</b> more light, a plainer background, hands apart and not too close.</li>
+          <li><b>It feels late:</b> use speakers or wired headphones, and close other heavy tabs.</li>
+          <li><b>No camera:</b> close video calls, click the camera symbol beside the address, allow it, reload.</li>
+          <li><b>Left and right are swapped:</b> tick "Swap left and right labels" under View.</li>
+        </ul>
+        <p>Works in current Chrome, Edge, Safari and Firefox on a computer. Chrome is the best tested.</p>
+      </div>
+    </dialog>
+
+    <dialog id="help-privacy" class="window" aria-label="Privacy and credits">
+      <div class="window-bar"><button data-close>Close</button></div>
+      <div class="paper">
+        <h1>Privacy and credits</h1>
+        <h2>Privacy</h2>
+        <ul>
+          <li>The camera picture is used on your own computer to find your hands, and then thrown away. It is never saved or sent.</li>
+          <li>A recording holds the positions of 21 points per hand, the settings, and the name, ID and notes you typed. It stays in this browser and, if you like, in your Downloads folder. Nothing is uploaded, and there are no accounts, cookies or visitor counters in this app.</li>
+          <li>The hand tracking library made by Google normally sends usage statistics (not pictures) to Google. This page tells your browser to block that.</li>
+          <li>GitHub, which hosts the page, sees your internet address when you load it, as every website does.</li>
+          <li>Anybody who uses this browser on this computer can see the recordings. <b>Reports</b> has buttons to delete them.</li>
+        </ul>
+        <h2>Not a diagnosis</h2>
+        <p>The tests are estimates from an ordinary webcam, for fun and for comparing over time. This is not a medical device. If something about your hands worries you, ask a doctor, whatever a report here says.</p>
+        <h2>Credits</h2>
+        <ul>
+          <li>Hand tracking: MediaPipe Hand Landmarker by Google, Apache License 2.0.</li>
+          <li>Sound engine: Tone.js by Yotam Mann and others, MIT License.</li>
+          <li>Recorded instruments: <a href="https://github.com/nbrosowsky/tonejs-instruments" target="_blank" rel="noopener">tonejs-instruments</a> by Nicholas Brosowsky, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. A selection of the notes is used, unchanged.</li>
+        </ul>
+        <p><a href="./licenses.md" target="_blank">Full licence texts</a></p>
+      </div>
+    </dialog>
+
+    <!-- Everything starts here. -->
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,28 @@
+{
+  // Settings for TypeScript, the tool that checks the code for mistakes.
+  // You should not need to change anything in this file.
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "esnext",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    "skipLibCheck": true,
+
+    /* How files find each other (Vite does the real work). */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    /* How strict the checking is. Strict is good: it catches typos in
+       settings files before you ever run the app. */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src", "tests", "vite.config.ts"],
+  "exclude": ["tests/report-script.test.ts", "tests/history-script.test.ts", "tests/reports.test.ts"]
+}

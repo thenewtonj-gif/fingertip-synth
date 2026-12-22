@@ -1,0 +1,29 @@
+Example player  -  Sat 3 Jan 2026, 10:00
+Finger independence test
+
+Independence (1.0 = only that finger moved)
+                  Left     Right
+index             0.83      0.89
+middle            0.60      0.77
+ring              0.46      0.72
+pinky             0.71      0.84
+
+Left hand: movement of each finger (degrees of total bend) during each task
+task                index   middle     ring    pinky
+move index             88       27       11        7
+move middle            36       89       53       19
+move ring              11       62       89       70
+move pinky              6       19       53       88
+
+Right hand: movement of each finger (degrees of total bend) during each task
+task                index   middle     ring    pinky
+move index             87       15        7        7
+move middle            19       87       28       12
+move ring               7       31       88       36
+move pinky              6       10       27       87
+Note: the ring finger differs between hands by 0.26.
+
+Estimates from one camera, for comparing over time. Not a diagnosis.
+
+Saved the numbers: ../example_tests/fingertip_independence_example_independence_results.csv
+Saved the picture: ../example_tests/fingertip_independence_example_independence_report.png

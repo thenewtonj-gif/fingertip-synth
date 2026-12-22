@@ -1,0 +1,806 @@
+/* =============================================================================
+   style.css  -  HOW THE PAGE LOOKS
+   =============================================================================
+   Colours, sizes and layout only. Nothing here affects how the instrument
+   behaves. Change freely.
+
+   The page has two parts side by side:
+     .stage   the camera picture with drawings on top   (left)
+     .panel   the control panel                         (right)
+   ============================================================================= */
+
+/* ----- Colours and sizes used in several places ----------------------------- */
+:root {
+  --background: #101216;
+  --panel: #191c22;
+  --panel-edge: #2a2e37;
+  --text: #e8eaed;
+  --text-dim: #9aa0aa;
+  --accent: #4cc9f0;
+  --danger: #ff5a5f;
+  --radius: 8px;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--background);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ----- Overall layout: stage on the left, panel on the right ---------------- */
+#app {
+  display: flex;
+  height: 100vh;
+}
+
+/* =============================================================================
+   THE STAGE
+   ============================================================================= */
+.stage {
+  position: relative; /* lets the start screen and messages sit on top of the picture */
+  flex: 1; /*           take all the width the panel leaves over */
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  overflow: hidden;
+  container-type: size; /* lets .frame below measure the stage (the cqw / cqh units) */
+}
+
+/* The frame is the largest box with the camera's shape that fits the stage.
+   main.ts sets --camera-aspect to the camera's width divided by its height.
+   (100cqw = the stage's full width, 100cqh = its full height.) */
+.frame {
+  position: relative;
+  flex: none;
+  width: min(100cqw, calc(100cqh * var(--camera-aspect, 1.7778)));
+  aspect-ratio: var(--camera-aspect, 1.7778);
+}
+
+/* With the piano keys shown (v0.7), the picture and the keys are stacked:
+   the picture shrinks to leave room for the keys, which are exactly as wide. */
+.stage.with-piano {
+  flex-direction: column;
+  --piano-height: 86px; /* keep in step with settings.piano.heightPx */
+}
+.stage.with-piano .frame {
+  width: min(100cqw, calc((100cqh - var(--piano-height)) * var(--camera-aspect, 1.7778)));
+}
+.piano {
+  display: block;
+  flex: none;
+  width: min(100cqw, calc((100cqh - var(--piano-height, 86px)) * var(--camera-aspect, 1.7778)));
+  height: var(--piano-height, 86px);
+}
+
+/* The video and the canvas both fill the frame, one exactly on top of the other. */
+.frame video,
+.frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.frame video {
+  object-fit: fill;
+}
+
+/* Mirror the camera picture, so your right hand appears on the right.
+   (The canvas is NOT mirrored: the code mirrors the hand positions instead,
+   which keeps text readable.) */
+.stage video.mirrored {
+  transform: scaleX(-1);
+}
+
+/* Small status line in the corner of the picture. */
+.hud {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums; /* digits keep the same width, so text does not jiggle */
+  pointer-events: none;
+}
+
+.hud-recording {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* The beat lights and the looper's message (v0.10), large enough to read while playing. */
+.beat-hud {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.6);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.beat-hud.recording {
+  background: rgba(120, 20, 26, 0.85);
+}
+.beat-lights {
+  display: flex;
+  gap: 7px;
+}
+.beat-lights i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+.beat-lights i.on {
+  background: var(--accent);
+}
+.beat-lights i.on:first-child {
+  background: #ffd166; /* beat 1 */
+}
+
+/* Two rows of buttons in a row need a little air between them. */
+.row + .row {
+  margin-top: 8px;
+}
+
+/* The "Show numbers" readout. */
+.numbers {
+  position: absolute;
+  top: 44px;
+  left: 12px;
+  margin: 0;
+  padding: 8px 10px;
+  max-height: calc(100% - 60px);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.6);
+  font: 11px/1.35 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  pointer-events: none;
+}
+
+/* The start screen that covers the stage before "Start" is pressed. */
+.cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 40%, #1d2330, #0c0e12);
+}
+
+.cover h1 {
+  margin: 0;
+  font-size: 34px;
+  letter-spacing: 0.02em;
+}
+
+.cover p {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--text-dim);
+}
+
+.big-button {
+  margin: 14px 0 6px;
+  padding: 14px 44px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.status {
+  min-height: 1.4em;
+  font-size: 13px;
+}
+
+/* Error messages. */
+.error-box {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: min(90%, 620px);
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--danger);
+  background: rgba(40, 10, 12, 0.92);
+  color: #ffd7d9;
+  white-space: pre-wrap;
+}
+
+/* =============================================================================
+   THE CONTROL PANEL
+   ============================================================================= */
+.panel {
+  width: 310px;
+  flex: none;
+  padding: 6px 14px 20px;
+  overflow-y: auto;
+  background: var(--panel);
+  border-left: 1px solid var(--panel-edge);
+}
+
+.panel section {
+  padding: 10px 0 12px;
+  border-bottom: 1px solid var(--panel-edge);
+}
+
+.panel section:last-child {
+  border-bottom: none;
+}
+
+.panel h3 {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+/* A label with its control underneath. */
+.panel label {
+  display: block;
+  margin: 6px 0;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+/* Two things side by side. */
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.row > * {
+  flex: 1;
+}
+
+/* A checkbox with its text on one line. */
+.panel label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+/* ----- Form controls -------------------------------------------------------- */
+select,
+textarea,
+input[type='text'],
+button {
+  font: inherit;
+  color: var(--text);
+  border-radius: 6px;
+  border: 1px solid var(--panel-edge);
+  background: #232730;
+}
+
+select,
+textarea,
+input[type='text'] {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 3px;
+  padding: 6px 8px;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input[type='range'] {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  accent-color: var(--accent);
+}
+
+input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+
+button {
+  padding: 7px 12px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.big-button {
+  border: none;
+  background: var(--accent);
+  color: #06222c;
+}
+
+/* The record button turns red while recording. */
+button.recording {
+  border-color: var(--danger);
+  background: #4a1518;
+}
+
+/* ----- Small text ----------------------------------------------------------- */
+.hint,
+.hint-list {
+  margin: 6px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+
+.hint-list {
+  padding-left: 16px;
+}
+
+.hint b {
+  color: var(--text);
+}
+
+/* ----- Meters: a track with a bar inside whose width the code sets ---------- */
+.meter {
+  height: 8px;
+  border-radius: 4px;
+  background: #0d0f13;
+  overflow: hidden;
+}
+
+.meter-fill {
+  width: 0%;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* The three control meters, each with its name in front. */
+.readouts {
+  display: grid;
+  grid-template-columns: 78px 1fr; /* name | bar */
+  gap: 7px 8px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+/* ----- Badges: little lights for the pedals --------------------------------- */
+.badges {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.badge {
+  flex: 1;
+  padding: 4px 0;
+  text-align: center;
+  font-size: 11px;
+  border-radius: 6px;
+  border: 1px solid var(--panel-edge);
+  color: var(--text-dim);
+}
+
+.badge.on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #06222c;
+  font-weight: 700;
+}
+
+/* ----- Links to saved recordings -------------------------------------------- */
+.saved-files {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.saved-files a {
+  color: var(--accent);
+  word-break: break-all;
+}
+
+/* ----- Narrow windows: put the panel under the stage ------------------------ */
+@media (max-width: 820px) {
+  body {
+    height: auto;
+    overflow: auto;
+  }
+  #app {
+    flex-direction: column;
+    height: auto;
+  }
+  .stage {
+    flex: none;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+  }
+  .panel {
+    width: 100%;
+    border-left: none;
+  }
+}
+
+/* The "hidden" attribute must win over the display rules above. */
+[hidden] {
+  display: none !important;
+}
+
+/* ----- Sound maker (v0.4) -------------------------------------------------- */
+.sound-maker {
+  margin-top: 0.6rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 0.5rem;
+}
+.sound-maker summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+.sound-maker .maker-group {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+  margin: 0.8rem 0 0.2rem;
+}
+.sound-maker .maker-slider .hint {
+  margin: 0 0 0.3rem;
+}
+.sound-maker output {
+  float: right;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+.sound-maker .row {
+  margin-top: 0.4rem;
+}
+
+/* ----- Setup check results (v0.8) ------------------------------------------ */
+.setup-results {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.setup-results li {
+  margin: 0 0 6px;
+  padding-left: 8px;
+  border-left: 3px solid var(--panel-edge);
+}
+.setup-results li.check-good {
+  border-left-color: #06d6a0;
+}
+.setup-results li.check-so-so {
+  border-left-color: #ffd166;
+}
+.setup-results li.check-poor {
+  border-left-color: #ff6b6b;
+}
+
+/* =============================================================================
+   THE START PAGE OF THE WEB VERSION (i1.00)
+   ============================================================================= */
+.cover {
+  overflow-y: auto;
+}
+.cover > :first-child {
+  margin-top: auto; /* centred, but still scrollable in a low window */
+}
+.cover > :last-child {
+  margin-bottom: auto;
+}
+.start-notes {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  max-width: 60ch;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.start-notes b {
+  color: var(--text);
+}
+.start-links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* =============================================================================
+   WINDOWS ON TOP: REPORTS AND HELP (i1.00)
+   =============================================================================
+   Dark text on white, like paper, so that a report looks the same on screen,
+   in print and in a PDF.
+   ============================================================================= */
+.window {
+  width: min(1020px, 94vw);
+  height: 92vh;
+  max-height: none;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: #fff;
+  color: #1c1c1a;
+  overflow-y: auto;
+}
+.window::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+.window-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 24px;
+  background: #fff;
+  border-bottom: 1px solid #e4e3df;
+}
+.window-bar .close,
+.window-bar [data-close] {
+  margin-left: auto;
+}
+.window button {
+  color: #1c1c1a;
+  background: #f3f2ee;
+  border-color: #d5d3cc;
+}
+.window button.danger {
+  color: #fff;
+  background: #b3261e;
+  border-color: #b3261e;
+}
+.paper {
+  padding: 20px 24px 40px;
+  line-height: 1.5;
+}
+.paper h1 {
+  margin: 0 0 4px;
+  font-size: 26px;
+}
+.paper h2 {
+  margin: 26px 0 6px;
+  font-size: 16px;
+}
+.paper p,
+.paper li {
+  margin: 4px 0;
+  max-width: 80ch;
+}
+.paper a {
+  color: #1f5fae;
+}
+.paper .hint,
+.paper .small-print {
+  color: #52514e;
+  font-size: 12.5px;
+}
+.paper .small-print {
+  margin-top: 28px;
+  padding-top: 10px;
+  border-top: 1px solid #e4e3df;
+}
+.paper .who {
+  font-weight: 600;
+}
+.paper .summary {
+  margin: 14px 0;
+  font-size: 17px;
+}
+.paper .notice,
+.paper .warning {
+  padding: 8px 12px;
+  border-left: 4px solid #c98500;
+  background: #fdf6e6;
+}
+.paper details {
+  margin: 18px 0;
+}
+.paper summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.paper table {
+  border-collapse: collapse;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.paper th,
+.paper td {
+  padding: 5px 14px 5px 0;
+  border-bottom: 1px solid #ebeae6;
+  text-align: right;
+}
+.paper th {
+  font-weight: 600;
+}
+.paper th:first-child {
+  text-align: left;
+  font-weight: 400;
+}
+.paper .results td,
+.paper .results th {
+  padding: 5px 10px;
+}
+.paper .results th:first-child {
+  padding-left: 0;
+}
+.person-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.paper .recordings {
+  width: 100%;
+}
+.paper .recordings td {
+  text-align: left;
+}
+.paper .recordings .actions {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.recordings .actions button {
+  margin-left: 6px;
+  padding: 3px 9px;
+}
+
+/* ----- Charts ----- */
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+  gap: 22px 26px;
+  margin: 20px 0;
+}
+.chart {
+  position: relative;
+  margin: 0;
+  max-width: 560px;
+  break-inside: avoid;
+}
+.chart figcaption {
+  font-weight: 600;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: inherit;
+}
+.chart svg line,
+.chart svg text {
+  pointer-events: none;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  font-size: 12px;
+  color: #52514e;
+}
+.chart-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.chart-legend i.bars {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.chart-legend i.limit {
+  height: 0;
+  border-top: 2px dashed #52514e;
+}
+.chart-tip {
+  position: absolute;
+  z-index: 1;
+  padding: 6px 9px;
+  border: 1px solid #d5d3cc;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  font-size: 12px;
+  color: #52514e;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.chart-tip b {
+  color: #1c1c1a;
+}
+.chart-tip i {
+  display: inline-block;
+  width: 10px;
+  height: 3px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+/* ----- On paper: only the open report ----- */
+@media print {
+  body {
+    height: auto;
+    overflow: visible;
+  }
+  #app,
+  .window-bar,
+  .chart-tip {
+    display: none !important;
+  }
+  .window[open] {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+  }
+  .paper {
+    padding: 0;
+  }
+  .charts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .paper section,
+  .paper tr {
+    break-inside: avoid;
+  }
+  /* A heading stays on the same page as the charts it introduces. */
+  .paper h2,
+  .paper section:has(+ .charts) {
+    break-after: avoid;
+  }
+  .paper td,
+  .paper .warning,
+  .chart-legend i {
+    print-color-adjust: exact;
+  }
+}

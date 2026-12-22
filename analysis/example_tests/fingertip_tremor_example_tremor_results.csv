@@ -1,0 +1,41 @@
+session,name,date,time,started_at,hand,task,measure,value,unit
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,hand,seconds,58.0000,s
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,hand,rms_mm,0.1811,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,hand,peak_hz,8.2500,Hz
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,hand,regularity,0.1737,0..1
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,hand,still_rms_mm,0.1701,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,hand,moving_rms_mm,0.1858,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,hand,still_share,0.3126,0..1
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,fingertip,seconds,58.0000,s
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,fingertip,rms_mm,0.1765,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,fingertip,peak_hz,9.2500,Hz
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,fingertip,regularity,0.1497,0..1
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,fingertip,still_rms_mm,0.1635,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,fingertip,moving_rms_mm,0.1820,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,fingertip,still_share,0.3126,0..1
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,hand window 0 s,rms_mm,0.1954,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,hand window 10 s,rms_mm,0.1882,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,hand window 20 s,rms_mm,0.1698,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,hand window 30 s,rms_mm,0.1766,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,hand window 40 s,rms_mm,0.1756,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,left,hand window 50 s,rms_mm,0.1811,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,hand,seconds,58.0000,s
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,hand,rms_mm,1.0741,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,hand,peak_hz,5.0000,Hz
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,hand,regularity,0.9780,0..1
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,hand,still_rms_mm,1.0768,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,hand,moving_rms_mm,1.0726,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,hand,still_share,0.3368,0..1
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,fingertip,seconds,58.0000,s
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,fingertip,rms_mm,1.0749,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,fingertip,peak_hz,5.0000,Hz
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,fingertip,regularity,0.9785,0..1
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,fingertip,still_rms_mm,1.0642,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,fingertip,moving_rms_mm,1.0803,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,fingertip,still_share,0.3362,0..1
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,hand window 0 s,rms_mm,1.0816,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,hand window 10 s,rms_mm,1.0640,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,hand window 20 s,rms_mm,1.0822,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,hand window 30 s,rms_mm,1.0733,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,hand window 40 s,rms_mm,1.0690,mm
+fingertip_tremor_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,hand window 50 s,rms_mm,1.0749,mm

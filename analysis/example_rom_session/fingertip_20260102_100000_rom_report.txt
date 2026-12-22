@@ -1,0 +1,66 @@
+Session      fingertip_20260102_100000
+Started      2026-01-02T10:00:00.000Z  (UTC)
+Length       55.00 s, 1634 frames, 29.7 frames per second
+Camera       simulated camera, 1280 x 720
+Clock        capture
+Frame gaps   median 33.3 ms, shortest 32.1 ms, longest 100.3 ms
+Left         in view for 100% of the frames
+Right        in view for 100% of the frames
+Events       8 (0 markers)
+Notes        MADE-UP DATA for testing the range of motion analysis. See addOns.simulation for the true values.
+
+Guided test: hand-range-of-motion version 1.0
+
+Degrees. 0 = straight, + = bent towards the palm, - = bent backwards.
+'most' and 'least' ignore the top and bottom 5% of frames (glitches).
+
+FIST, THEN OPEN WIDE  (bend in the fist / bend when open)
+                          left       right     typical
+  index mcp           70 /   5    84 /  -5    90 /   0
+  index pip           85 /  11   100 /   2   100 /   0
+  index dip           51 /   5    70 /  -3    90 /   0  <- fist differs by 19
+  middle mcp          70 /   5    84 /  -4    90 /   0
+  middle pip          85 /  10    99 /   2   100 /   0
+  middle dip          51 /   5    71 /  -2    90 /   0  <- fist differs by 19
+  ring mcp            69 /   5    84 /  -5    90 /   0
+  ring pip            85 /  11    99 /   1   100 /   0
+  ring dip            51 /   5    70 /   2    90 /   0  <- fist differs by 18
+  pinky mcp           70 /   5    84 /  -4    90 /   0
+  pinky pip           85 /  10   100 /   2   100 /   0
+  pinky dip           51 /   6    71 /  -4    90 /   0  <- fist differs by 20
+
+  Total active motion (knuckle + middle + last joint, fist minus open)
+                                    left   right  typical
+  index                              182     255      260  <- differs by 73
+  middle                             181     256      260  <- differs by 75
+  ring                               182     253      260  <- differs by 71
+  pinky                              178     255      260  <- differs by 76
+  thumb knuckle, largest bend         55      50       50
+  thumb last joint, largest bend      61      56       80
+
+SPREAD, THEN CLOSE
+                                    left   right  typical
+  index to middle, widest             12      17         
+  middle to ring, widest              11      15         
+  ring to pinky, widest               12      18         
+  index to pinky, widest              32      48           <- differs by 16
+  index to pinky, closest              4       7         
+  thumb away from index, widest       45      60         
+
+THUMB TO EACH FINGERTIP (closest distance, in palm lengths; under 0.25 = touching)
+                                    left   right
+  to index                       0.09 yes 0.08 yes
+  to middle                      0.09 yes 0.06 yes
+  to ring                        0.10 yes 0.07 yes
+  to pinky                       0.44 no  0.06 yes
+
+RELAXED HAND (typical value while resting)
+                                    left   right  typical
+  mcp bend, average of fingers        20      15         
+  pip bend, average of fingers        25      20         
+  dip bend, average of fingers        12      11         
+
+These are camera estimates for comparing left with right and day with day. Not a diagnosis.
+
+Saved the numbers: ../example_rom_session/fingertip_20260102_100000_rom_results.csv
+Saved the picture: ../example_rom_session/fingertip_20260102_100000_rom_report.png

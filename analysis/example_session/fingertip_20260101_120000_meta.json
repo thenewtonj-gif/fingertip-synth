@@ -1,0 +1,131 @@
+{
+  "format": "fingertip-synth-session",
+  "formatVersion": "1.2",
+  "app": {
+    "name": "make_example_session.py",
+    "version": "1"
+  },
+  "session": {
+    "id": "20260101_120000",
+    "name": "Example player",
+    "startedAt": "2026-01-01T12:00:00.000Z",
+    "startedLocal": "2026-01-01T12:00:00",
+    "utcOffsetMinutes": 0,
+    "timeZone": "UTC",
+    "durationSeconds": 12.0,
+    "frameCount": 358,
+    "meanFrameRate": 29.749,
+    "notes": "MADE-UP DATA for testing analysis code. See addOns.simulation for the true values."
+  },
+  "files": {
+    "frames": "fingertip_20260101_120000_frames.csv",
+    "meta": "fingertip_20260101_120000_meta.json"
+  },
+  "timing": {
+    "unit": "milliseconds since the first recorded frame",
+    "source": "capture",
+    "firstFrameDelayMs": 15.28
+  },
+  "camera": {
+    "label": "simulated camera",
+    "width": 1280,
+    "height": 720,
+    "frameRate": 30.0,
+    "requested": {
+      "width": 1280,
+      "height": 720,
+      "frameRate": 30.0
+    }
+  },
+  "tracking": {
+    "library": "none (simulated)",
+    "libraryVersion": "",
+    "model": "",
+    "engine": "",
+    "maxHands": 2,
+    "swapHandedness": false
+  },
+  "coordinates": {
+    "image": "x and y are fractions of the camera picture (0..1), x from its left edge, y from its top edge, NOT mirrored. z is depth relative to the wrist on the same scale as x; negative is closer to the camera.",
+    "world": "wx, wy, wz are metres measured from the centre of the hand, as estimated by the tracker.",
+    "hands": "left and right are the player's own left and right hands."
+  },
+  "columns": {
+    "count": 262,
+    "timing": [
+      "frame",
+      "t_ms",
+      "t_arrival_ms",
+      "camera_frame"
+    ],
+    "perHandStatus": [
+      "present",
+      "score",
+      "relabeled"
+    ],
+    "landmarks": [
+      "wrist",
+      "thumb_cmc",
+      "thumb_mcp",
+      "thumb_ip",
+      "thumb_tip",
+      "index_mcp",
+      "index_pip",
+      "index_dip",
+      "index_tip",
+      "middle_mcp",
+      "middle_pip",
+      "middle_dip",
+      "middle_tip",
+      "ring_mcp",
+      "ring_pip",
+      "ring_dip",
+      "ring_tip",
+      "pinky_mcp",
+      "pinky_pip",
+      "pinky_dip",
+      "pinky_tip"
+    ],
+    "imageAxes": [
+      "x",
+      "y",
+      "z"
+    ],
+    "worldAxes": [
+      "wx",
+      "wy",
+      "wz"
+    ],
+    "pattern": "{hand}_{landmark}_{axis}, for example left_index_tip_x"
+  },
+  "instrument": {},
+  "events": [
+    {
+      "t_ms": 2000.0,
+      "type": "marker",
+      "label": "left hand enters"
+    },
+    {
+      "t_ms": 10000.0,
+      "type": "marker",
+      "label": "left hand leaves"
+    }
+  ],
+  "addOns": {
+    "simulation": {
+      "rightIndexTremorHz": 5.0,
+      "rightIndexTremorSizePictureHeights": 0.004,
+      "leftTapsPerSecond": 2.0,
+      "leftVisibleSeconds": [
+        2.0,
+        10.0
+      ],
+      "leftDropoutSeconds": [
+        6.0,
+        6.4
+      ],
+      "trackerNoise": 0.0004
+    }
+  },
+  "browser": "none (simulated)"
+}

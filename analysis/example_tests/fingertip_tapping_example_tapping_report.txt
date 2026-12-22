@@ -1,0 +1,23 @@
+Example player  -  Sat 3 Jan 2026, 10:00
+Finger tapping test
+
+                                            Left               Right
+Taps                                          42                  66
+Speed                                 2.87 per s          4.49 per s
+Time between taps                         349 ms              223 ms
+Rhythm variation                          24.7 %               7.1 %
+Size                                     52.8 mm             65.1 mm
+Size                                   0.60 palm           0.74 palm
+Size variation                            14.4 %               1.1 %
+Opening speed                           350 mm/s            652 mm/s
+Size, last third vs first                -28.1 %              -0.1 %
+Size trend                   -11.7 % per 10 taps  -0.0 % per 10 taps
+Hesitations                                    1                   0
+
+Note: one hand tapped more than 20% slower than the other.
+Note: the left hand's taps shrank by 28% from the first third to the last.
+
+Estimates from one camera, for comparing over time. Not a diagnosis.
+
+Saved the numbers: ../example_tests/fingertip_tapping_example_tapping_results.csv
+Saved the picture: ../example_tests/fingertip_tapping_example_tapping_report.png

@@ -1,0 +1,12 @@
+session,name,date,time,started_at,hand,task,measure,value,unit
+fingertip_rhythm_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,rhythm,tempo_bpm,100.0000,beats per minute
+fingertip_rhythm_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,rhythm,sync_seconds,12.0000,s
+fingertip_rhythm_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,rhythm,sync_taps,17,count
+fingertip_rhythm_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,rhythm,mean_asynchrony_ms,-40.6862,ms (negative = early)
+fingertip_rhythm_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,rhythm,asynchrony_sd_ms,15.0166,ms
+fingertip_rhythm_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,rhythm,continue_taps,20,count
+fingertip_rhythm_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,rhythm,continue_tempo_bpm,103.3904,beats per minute
+fingertip_rhythm_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,rhythm,tempo_error_pct,3.3904,% (+ = rushing)
+fingertip_rhythm_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,rhythm,continue_interval_cv_pct,2.7345,%
+fingertip_rhythm_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,rhythm,drift_pct,-6.2652,% (+ = slowing down)
+fingertip_rhythm_example,Example player,2026-01-03,10:00:00,2026-01-03T10:00:00.000Z,right,rhythm,missed_or_extra_taps,0,count

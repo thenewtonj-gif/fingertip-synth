@@ -1,0 +1,20 @@
+Example player  -  Sat 3 Jan 2026, 10:00
+Rhythm test: tap with the click, then keep the beat alone
+
+Tapping hand: right
+  Metronome                            100 BPM
+  Time with the click                   12.0 s
+  Taps counted (with click)                 17
+  Average timing to click               -41 ms
+  Timing spread                          15 ms
+  Taps on your own                          20
+  Your tempo                         103.4 BPM
+  Tempo off by                           3.4 %
+  Evenness (variation)                   2.7 %
+  Drift over the phase                  -6.3 %
+  Missed or extra taps                       0
+
+Taps are found from camera frames: compare sessions made the same way. Not a diagnosis.
+
+Saved the numbers: ../example_tests/fingertip_rhythm_example_rhythm_results.csv
+Saved the picture: ../example_tests/fingertip_rhythm_example_rhythm_report.png
