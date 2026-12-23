@@ -35,6 +35,8 @@ export type MedicalLinks = {
   who(): { id: string; name: string };
   /** Start this test, or stop it if it is the one running. */
   toggleTest(test: MedicalTest): void;
+  /** Stop the test that is running. */
+  stopTest(): void;
   openReport(recordingId: string): void;
   openBigPicture(): void;
   openHistory(): void;
@@ -96,13 +98,14 @@ export class MedicalView implements ScreenView {
     for (const row of this.rows) {
       const test = row.dataset.test as MedicalTest;
       row.querySelector('.start-test')!.addEventListener('click', (event) => {
-        (event.currentTarget as HTMLElement).blur(); // Space must reach the Ready button, not this one
+        (event.currentTarget as HTMLElement).blur(); // so that Space never presses it again
         links.toggleTest(test);
       });
       row.querySelector('.see-report')!.addEventListener('click', () => this.newest[test] && links.openReport(this.newest[test].id));
     }
     this.resultButtons[0].addEventListener('click', () => links.openBigPicture());
     this.resultButtons[1].addEventListener('click', () => links.openHistory());
+    byId('medical-stop').addEventListener('click', () => links.stopTest());
     byId('medical-all').addEventListener('click', () => links.openAll());
     this.showButtons();
   }
@@ -157,13 +160,13 @@ export class MedicalView implements ScreenView {
     this.showAngles(moment);
   }
 
-  /** The Start buttons: only one test at a time, and none before the camera runs. */
+  /** The buttons in the list: only one test at a time, and none before the camera runs. */
   private showButtons(): void {
     for (const row of this.rows) {
       const button = row.querySelector<HTMLButtonElement>('.start-test')!;
       const isRunning = this.running === row.dataset.test;
       button.disabled = this.running === undefined || (!!this.running && !isRunning);
-      setText(button, isRunning ? 'Stop' : 'Start');
+      setText(button, isRunning ? 'Stop' : row.dataset.test === 'tremor' ? 'Start' : 'Open');
       row.classList.toggle('running', isRunning);
     }
   }
@@ -186,9 +189,12 @@ export class MedicalView implements ScreenView {
     const lines = [...(view?.lines ?? []), ...(view?.missing ?? []).map((side) => `${side === 'left' ? 'Left' : 'Right'} hand not in the picture`)];
     setText(byId('medical-lines'), lines.filter(Boolean).join('\n'));
     const minutes = view && view.secondsLeft >= 100 ? `${Math.floor(view.secondsLeft / 60)}:${String(view.secondsLeft % 60).padStart(2, '0')}` : '';
-    setText(byId('medical-countdown'), !view || done || view.waitingForReady ? '' : minutes || String(view.secondsLeft));
+    setText(byId('medical-countdown'), !view || done || view.waitingFor ? '' : minutes || String(view.secondsLeft));
     setText(byId('medical-step'), view && !done && view.taskCount > 1 ? `Part ${view.taskNumber} of ${view.taskCount}` : '');
-    byId('medical-ready').hidden = !view?.waitingForReady;
+    // One place on the card starts and stops: Start while a task waits for it, Stop once it is pressed.
+    const pressable = !done && (view?.waitingFor === 'start' || view?.waitingFor === 'ready');
+    byId('medical-ready').hidden = !pressable;
+    byId('medical-stop').hidden = !view || done || pressable || banner?.of !== 'test';
     const lamp = byId('medical-lamp');
     lamp.hidden = view?.flash === undefined || view.phase !== 'task';
     lamp.classList.toggle('on', view?.flash === true);

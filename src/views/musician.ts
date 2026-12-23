@@ -61,7 +61,9 @@ export class MusicianView implements ScreenView {
     this.chord.classList.toggle('resting', !sounding);
     if (sounding) {
       setText(this.chord, now.chord || '\u2026');
-      this.chord.style.setProperty('--letters', String(Math.max(2, now.chord.length)));
+      // An "m" is wide: count it as 1.6 letters, or "Em" would run into the picture.
+      const letters = [...now.chord].reduce((sum, letter) => sum + (letter === 'm' ? 1.6 : 1), 0);
+      this.chord.style.setProperty('--letters', String(Math.max(2, letters)));
     }
     setText(this.notes, now.notes);
     setText(this.melody, now.melody ? `Melody ${now.melody}` : '');

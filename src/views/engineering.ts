@@ -52,6 +52,8 @@ const HIGHEST_HZ = 8000;
 const FEED_LINES = 14;
 /** One turn of the 3D hand, in seconds. */
 const TURN_S = 14;
+/** The smallest letters on the picture, in screen pixels. A number that doesn't fit is left out. */
+const MIN_TAG_PX = 10;
 /** The numbers in an open section change this often, in ms: slowly enough to read. */
 const NUMBERS_MS = 200;
 
@@ -236,11 +238,17 @@ export class EngineeringView implements ScreenView {
   drawOnPicture(ctx: CanvasRenderingContext2D, { frame }: Moment): void {
     const started = performance.now();
     const { width: W, height: H } = ctx.canvas;
-    const small = Math.max(10, H * 0.021);
+    // Readable on the screen too when the picture is small, as with a section open (i1.04).
+    const small = Math.max(10, H * 0.021, (MIN_TAG_PX * H) / (ctx.canvas.clientHeight || H));
     const distances = fingertipDistances(frame.raw, frame.image);
 
+    // A number that would land on another one is left out. The first one drawn wins.
+    const placed: { x: number; y: number; half: number }[] = [];
     const tag = (text: string, x: number, y: number, colour: string) => {
       ctx.font = `600 ${small}px ${MONO}`;
+      const half = ctx.measureText(text).width / 2;
+      if (placed.some((other) => Math.abs(other.x - x) < other.half + half && Math.abs(other.y - y) < small)) return;
+      placed.push({ x, y, half });
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = small * 0.3;
@@ -271,6 +279,19 @@ export class EngineeringView implements ScreenView {
       }
       glow(ctx, bones, ICE, Math.max(1.5, H * 0.0035));
 
+      // The bend of each finger's middle joint, beside the joint.
+      // On a small, far-away hand the numbers would cover it.
+      const palm = Math.hypot((points[WRIST].x - points[MIDDLE_MCP].x) * W, (points[WRIST].y - points[MIDDLE_MCP].y) * H);
+      const angles = palm < small * 5 ? null : measureHandAngles(raw.worldLandmarks, side);
+      if (angles) {
+        for (const finger of LONG_FINGERS) {
+          const joint = points[FINGER_JOINTS[finger][1]];
+          tag(`${Math.round(angles.flexion[finger].pip)}\u00b0`, joint.x * W, joint.y * H, FINGER_COLORS[finger]);
+        }
+        const thumb = points[FINGER_JOINTS.thumb[2]];
+        tag(`${Math.round(angles.thumbFlexion.ip)}\u00b0`, thumb.x * W, thumb.y * H, FINGER_COLORS.thumb);
+      }
+
       // The distance from each fingertip to the next.
       const offset = side === 'left' ? 0 : 5;
       for (let i = 0; i < 4; i++) {
@@ -278,21 +299,13 @@ export class EngineeringView implements ScreenView {
         this.distanceLine(ctx, a, b, 0.7);
         // Only where there is room for it.
         if (Math.hypot((a.x - b.x) * W, (a.y - b.y) * H) > small * 3.2) {
-          tag(distances[offset + i][offset + i + 1]!.toFixed(1), ((a.x + b.x) / 2) * W, ((a.y + b.y) / 2) * H, `rgba(${ICE}, 0.95)`);
+          // A little towards the wrist: the notes' names are above the fingertips.
+          const [x, y] = [((a.x + b.x) / 2) * W, ((a.y + b.y) / 2) * H];
+          const [dx, dy] = [points[WRIST].x * W - x, points[WRIST].y * H - y];
+          const shift = small / (Math.hypot(dx, dy) || 1);
+          tag(distances[offset + i][offset + i + 1]!.toFixed(1), x + dx * shift, y + dy * shift, `rgba(${ICE}, 0.95)`);
         }
       }
-
-      // The bend of each finger's middle joint, beside the joint.
-      // On a small, far-away hand the numbers would cover it.
-      const palm = Math.hypot((points[WRIST].x - points[MIDDLE_MCP].x) * W, (points[WRIST].y - points[MIDDLE_MCP].y) * H);
-      if (palm < small * 5) continue;
-      const angles = measureHandAngles(raw.worldLandmarks, side);
-      for (const finger of LONG_FINGERS) {
-        const joint = points[FINGER_JOINTS[finger][1]];
-        tag(`${Math.round(angles.flexion[finger].pip)}\u00b0`, joint.x * W, joint.y * H, FINGER_COLORS[finger]);
-      }
-      const thumb = points[FINGER_JOINTS.thumb[2]];
-      tag(`${Math.round(angles.thumbFlexion.ip)}\u00b0`, thumb.x * W, thumb.y * H, FINGER_COLORS.thumb);
     }
     this.pictureMs = performance.now() - started;
   }

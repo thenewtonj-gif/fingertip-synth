@@ -3,7 +3,8 @@
 // =============================================================================
 //  WHAT IT DOES
 //    Walks the player through a fixed list of hand movements (the "protocol"),
-//    one at a time, with a countdown for each. While it runs it:
+//    one at a time. Since i1.04 it uses the runner that the other tests
+//    share (StepTest in guided-test.ts). While it runs it:
 //      - tells main.ts when each task starts and ends, so the recording gets
 //        a "task" event at those moments (the analysis cuts the recording
 //        into tasks with them)
@@ -25,47 +26,29 @@
 //    add a matching section to the analysis for a new one.
 // =============================================================================
 
-import type { BySide, HandFrame, Side } from '../types';
+import type { BySide, HandFrame } from '../types';
 import { SIDES } from '../types';
 import type { HandAngles, LongFinger } from './hand-angles';
 import { LONG_FINGERS, fingerTotalFlexion, measureHandAngles } from './hand-angles';
-import type { GuidedTest, TestView } from './guided-test';
-import { REPORT_HINT } from './guided-test';
+import type { StepProtocol, StepTask, TaskEventSink } from './guided-test';
+import { StepTest } from './guided-test';
 
 // ----- The protocol ----------------------------------------------------------------
 
 /** What the live feedback watches during a task. */
 export type LiveMeasure = 'none' | 'fist' | 'spread' | 'thumb';
 
-export type RomTask = {
-  /** Short id saved into the recording's events. The analysis looks for these. */
-  id: string;
-  /** Big text on screen. */
-  title: string;
-  /** What to do, in one or two sentences. */
-  instruction: string;
-  /** How long the task runs. */
-  seconds: number;
-  live: LiveMeasure;
-};
+export type RomTask = StepTask & { live: LiveMeasure };
 
-export type RomProtocol = {
-  id: string;
-  version: string;
-  /** Said once before the first task. */
-  setup: string;
-  /** Seconds of "get ready" before each task (with its instruction showing). */
-  prepareSeconds: number;
-  tasks: RomTask[];
-};
+export type RomProtocol = StepProtocol & { tasks: RomTask[] };
 
 export const ROM_PROTOCOL: RomProtocol = {
   id: 'hand-range-of-motion',
-  version: '1.0',
+  version: '1.1', // raised in i1.04: a task starts with a button, not after a countdown
   setup:
     'Rest your elbows on the table. Hold both hands up, palms towards the camera, fingers pointing up, ' +
     'about 50 cm from the screen. Both whole hands must stay in the picture.',
-  prepareSeconds: 4,
+  settleSeconds: 1,
   tasks: [
     {
       id: 'rest',
@@ -100,14 +83,6 @@ export const ROM_PROTOCOL: RomProtocol = {
 
 /** Thumb tip closer than this to a fingertip (in palm lengths) counts as touching it. */
 export const TOUCH_REACH = 0.25;
-
-/** How long the results stay on screen after the test ends. */
-const SHOW_RESULTS_MS = 12000;
-
-// ----- What the screen shows ----------------------------------------------------------
-
-/** What the screen shows. The same for every guided test (see guided-test.ts). */
-export type RomView = TestView;
 
 // ----- Live bests, per hand ---------------------------------------------------------
 
@@ -146,100 +121,32 @@ function averageBend(angles: HandAngles): number {
 
 // ----- The runner ------------------------------------------------------------------------
 
-/** Called when a task starts or ends; main.ts turns these into recording events. */
-export type RomEventSink = (details: { phase: 'start' | 'end'; task: string }) => void;
-
-type Step = { kind: 'prepare' | 'task'; task: RomTask; index: number };
-
-export class RomTest implements GuidedTest {
+export class RomTest extends StepTest {
   readonly id = 'rom';
-  readonly silencesMusic = true;
-  readonly protocol: RomProtocol;
-  private steps: Step[];
-  private stepIndex = -1; //            -1 = not running
-  private stepStartMs = 0;
-  private finishedAtMs: number | null = null;
-  private cancelled = false;
   private bests: Record<string, BySide<HandBests>> = {}; // task id -> hand -> bests
-  private missing: Side[] = [];
   private currentAngles: BySide<HandAngles> = {};
-  private onEvent: RomEventSink;
 
-  constructor(onEvent: RomEventSink, protocol: RomProtocol = ROM_PROTOCOL) {
-    this.protocol = protocol;
-    this.onEvent = onEvent;
-    this.steps = protocol.tasks.flatMap((task, index) => [
-      { kind: 'prepare' as const, task, index },
-      { kind: 'task' as const, task, index },
-    ]);
+  constructor(onEvent: TaskEventSink, protocol: RomProtocol = ROM_PROTOCOL) {
+    super(protocol, onEvent);
   }
 
-  /** True from start() until the last task ends (or cancel()). */
-  get isRunning(): boolean {
-    return this.stepIndex >= 0 && this.finishedAtMs === null;
-  }
-
-  /** True while there is anything to show (running, or results still on screen). */
-  isVisible(timeMs: number): boolean {
-    if (this.isRunning) return true;
-    return this.finishedAtMs !== null && timeMs - this.finishedAtMs < SHOW_RESULTS_MS;
-  }
-
-  start(timeMs: number): void {
-    this.stepIndex = 0;
-    this.stepStartMs = timeMs;
-    this.finishedAtMs = null;
-    this.cancelled = false;
+  protected reset(): void {
     this.bests = {};
     for (const task of this.protocol.tasks) this.bests[task.id] = {};
   }
 
-  /** Stop early. The results so far are kept. */
-  cancel(timeMs: number): void {
-    if (!this.isRunning) return;
-    const step = this.steps[this.stepIndex];
-    if (step.kind === 'task') this.onEvent({ phase: 'end', task: step.task.id });
-    this.cancelled = true;
-    this.finishedAtMs = timeMs;
-  }
-
-  /**
-   * Feed one frame. Returns true on the frame where the test finishes, so
-   * main.ts knows to stop the recording.
-   */
-  update(frame: HandFrame): boolean {
-    if (!this.isRunning) return false;
-    const now = frame.clock.timeMs;
-
-    // Measure each hand that is in view, from the RAW world landmarks.
+  /** Measure each hand that is in view, from the RAW world landmarks. */
+  protected onFrame(frame: HandFrame, task: StepTask | null): void {
     this.currentAngles = {};
     for (const side of SIDES) {
       const hand = frame.raw[side];
       if (hand) this.currentAngles[side] = measureHandAngles(hand.worldLandmarks, side);
     }
-    this.missing = SIDES.filter((side) => !this.currentAngles[side]);
-
-    // Move on to the next step when this one's time is up.
-    let step = this.steps[this.stepIndex];
-    const stepSeconds = step.kind === 'prepare' ? this.protocol.prepareSeconds : step.task.seconds;
-    if (now - this.stepStartMs >= stepSeconds * 1000) {
-      if (step.kind === 'task') this.onEvent({ phase: 'end', task: step.task.id });
-      this.stepIndex += 1;
-      this.stepStartMs = now;
-      if (this.stepIndex >= this.steps.length) {
-        this.finishedAtMs = now;
-        return true;
-      }
-      step = this.steps[this.stepIndex];
-      if (step.kind === 'task') this.onEvent({ phase: 'start', task: step.task.id });
-    }
-
-    if (step.kind === 'task') this.collect(step.task);
-    return false;
+    if (task) this.collect(task);
   }
 
   /** Keep the best values of this frame for the running task. */
-  private collect(task: RomTask): void {
+  private collect(task: StepTask): void {
     for (const side of SIDES) {
       const angles = this.currentAngles[side];
       if (!angles) continue;
@@ -254,56 +161,20 @@ export class RomTest implements GuidedTest {
     }
   }
 
-  /** What to draw right now, or null when there is nothing to show. */
-  view(timeMs: number): RomView | null {
-    if (!this.isVisible(timeMs)) return null;
-    const taskCount = this.protocol.tasks.length;
-
-    if (!this.isRunning) {
-      return {
-        phase: 'done',
-        title: this.cancelled ? 'Test stopped' : 'Test finished',
-        instruction: REPORT_HINT,
-        secondsLeft: 0,
-        taskNumber: taskCount,
-        taskCount,
-        lines: this.resultLines(),
-        missing: [],
-      };
-    }
-
-    const step = this.steps[this.stepIndex];
-    const stepSeconds = step.kind === 'prepare' ? this.protocol.prepareSeconds : step.task.seconds;
-    const secondsLeft = Math.max(0, Math.ceil(stepSeconds - (timeMs - this.stepStartMs) / 1000));
-    const instruction =
-      step.kind === 'prepare' && step.index === 0 ? `${this.protocol.setup}  Then: ${step.task.instruction}` : step.task.instruction;
-
-    return {
-      phase: step.kind,
-      title: step.kind === 'prepare' ? `Next: ${step.task.title}` : step.task.title,
-      instruction,
-      secondsLeft,
-      taskNumber: step.index + 1,
-      taskCount,
-      lines: step.kind === 'task' ? this.liveLines(step.task) : [],
-      missing: this.missing,
-      hands: SIDES,
-    };
-  }
-
   /** Live feedback for the running task: now, and best so far. */
-  private liveLines(task: RomTask): string[] {
+  protected liveLines(task: StepTask): string[] {
+    const { live } = task as RomTask; // (every task of a RomProtocol is one)
     const lines: string[] = [];
     for (const side of SIDES) {
       const now = this.currentAngles[side];
       const best = this.bests[task.id][side];
       const name = side === 'left' ? 'Left ' : 'Right';
       if (!now || !best) continue;
-      if (task.live === 'fist') {
+      if (live === 'fist') {
         lines.push(`${name}  bend now ${averageBend(now).toFixed(0)}°   best fist ${best.mostBend?.toFixed(0)}°   flattest ${best.leastBend?.toFixed(0)}°`);
-      } else if (task.live === 'spread') {
+      } else if (live === 'spread') {
         lines.push(`${name}  spread now ${now.spread.indexPinky.toFixed(0)}°   widest ${best.widestSpread?.toFixed(0)}°   thumb ${best.widestThumb?.toFixed(0)}°`);
-      } else if (task.live === 'thumb') {
+      } else if (live === 'thumb') {
         const ticks = LONG_FINGERS.map((f) => `${f} ${(best.closest[f] ?? 9) < TOUCH_REACH ? '✓' : '·'}`).join('  ');
         lines.push(`${name}  ${ticks}`);
       }
@@ -312,7 +183,7 @@ export class RomTest implements GuidedTest {
   }
 
   /** Short results for the screen at the end. */
-  private resultLines(): string[] {
+  protected resultLines(): string[] {
     const lines: string[] = [];
     for (const side of SIDES) {
       const fist = this.bests.fist?.[side];
@@ -338,7 +209,7 @@ export class RomTest implements GuidedTest {
   }
 
   /** The live bests, saved into the info file under "measurement.result". */
-  summary(): Record<string, unknown> {
+  protected result(): Record<string, unknown> {
     const perTask: Record<string, unknown> = {};
     for (const task of this.protocol.tasks) {
       const hands: Record<string, unknown> = {};
@@ -356,7 +227,7 @@ export class RomTest implements GuidedTest {
       }
       perTask[task.id] = hands;
     }
-    return { completed: !this.cancelled && this.finishedAtMs !== null, live: perTask };
+    return { live: perTask };
   }
 }
 

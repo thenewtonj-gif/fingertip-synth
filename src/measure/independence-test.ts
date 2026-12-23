@@ -43,11 +43,11 @@ const task = (finger: LongFinger): StepTask => ({
 
 export const INDEPENDENCE_PROTOCOL: StepProtocol = {
   id: 'finger-independence',
-  version: '1.0',
+  version: '1.1', // raised in i1.04: a task starts with a button, not after a countdown
   setup:
     'Rest your elbows on the table. Hold both hands up, palms towards the camera, fingers straight and pointing up. ' +
     'Both whole hands must stay in the picture.',
-  prepareSeconds: 3,
+  settleSeconds: 1,
   tasks: LONG_FINGERS.map(task),
 };
 
