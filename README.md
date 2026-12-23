@@ -15,7 +15,7 @@ normal ranges from published studies (**Reports**, then **Big picture**). They a
 webcam, for fun and for comparing. **They are not a diagnosis, and this is not
 a medical device.**
 
-This is web version **i1.04**. The full guide to playing, settings and code is
+This is web version **i1.05**. The full guide to playing, settings and code is
 [docs/MANUAL.md](docs/MANUAL.md).
 
 ## Four views

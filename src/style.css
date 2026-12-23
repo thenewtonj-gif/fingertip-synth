@@ -31,14 +31,19 @@
 
 body {
   margin: 0;
-  height: 100vh;
+  /* The page itself never scrolls, only the panels inside it. "hidden" is not
+     enough for that: a browser may still scroll such a page by itself, to
+     bring a menu into view, and the bar at the top would slide away (i1.05). */
+  position: fixed;
+  inset: 0;
   overflow: hidden;
+  overflow: clip; /* older browsers keep the line above */
 }
 
 /* ----- Overall layout: stage on the left, panel on the right ---------------- */
 #app {
   display: flex;
-  height: 100vh;
+  height: 100%;
 }
 
 /* =============================================================================
@@ -441,8 +446,9 @@ button.recording {
 /* ----- Narrow windows: put the panel under the stage ------------------------ */
 @media (max-width: 820px) {
   body {
-    height: auto;
-    overflow: auto;
+    position: static;
+    min-height: 100vh;
+    overflow: visible;
   }
   #app {
     flex-direction: column;

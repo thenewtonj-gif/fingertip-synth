@@ -182,6 +182,7 @@ export class EngineeringView implements ScreenView {
   private big = new Panel('engineering-detail-canvas');
   private table = document.getElementById('engineering-detail-numbers') as HTMLTableElement;
   private numbersAt = 0;
+  private aboutPicture = document.querySelector<HTMLElement>('.picture-detail')!;
   private openers = [...document.querySelectorAll<HTMLButtonElement>('[data-detail]')];
 
   constructor() {
@@ -329,6 +330,7 @@ export class EngineeringView implements ScreenView {
     const started = performance.now();
     this.remember(moment);
     if (this.openers[0].disabled) for (const button of this.openers) button.disabled = false;
+    this.aboutPicture.hidden = moment.banner !== null; // its text is in the same corner
     this.odd = !this.odd;
     if (this.drawingMs < BUDGET_MS || this.odd) {
       const sound = moment.listen();
