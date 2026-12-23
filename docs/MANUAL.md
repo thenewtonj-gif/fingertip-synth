@@ -35,6 +35,14 @@ second **Esc** stops all sound. The texts and tables are in
 `src/views/engineering-details.ts`. This view was called Larp in i1.02, and old
 `#larp` links still open it.
 
+**You start each part of a test (i1.04).** *Open* a test, read what to do, and
+press **Start** or **Space** when you are ready. There is no countdown any more
+before a part. It begins once your hands have been back in the picture for a
+second, so that reaching for the button is not measured. If one of two hands
+does not show up within about five seconds, it begins with the other. How long
+each part is measured has not changed. The steadiness test begins as soon as you
+press its Start. **Stop** ends the test early.
+
 **Note names (i1.02).** One key on the piano can have two names. *Note names*
 chooses between the name the key and scale ask for (Eb in C minor, E# in F#
 major), always sharps, always flats, or both (C#/Db). Only the names change,
@@ -47,7 +55,7 @@ never the notes.
 1. In the new **Who** section of the panel, type a **Patient ID** such as
    `P001`. Use the same ID every time for the same person. The app remembers
    the IDs you used, so next time you can pick it from the list. The line under
-   the Start test button says whose recording it will be: look at it before
+   the Open test button says whose recording it will be: look at it before
    you start.
 2. Do the tests as before. Each one is saved to Downloads.
 3. In a second Terminal tab, in the `fingertip-synth` folder, type
@@ -168,7 +176,7 @@ be made again before you compare them with new ones.
 ## What's new in 0.9
 
 Four new tests, in the **Measure** section of the panel. Pick one in the
-**Test** menu and press **Start test** (or **T**). Each test silences the
+**Test** menu and press **Open test** (or **T**). Each test silences the
 instrument, shows its instructions and a countdown on the picture, records
 itself, and saves the recording at the end. Then run its report:
 
@@ -287,7 +295,7 @@ whether the thumb reaches each fingertip, for both hands at once.
    camera, fingers pointing up, about 50 cm from the screen. Both whole hands
    must be in the picture.
 3. Under Measure, pick **Range of motion** in the Test menu (since 0.9) and
-   press **Start test**, or the **T** key. The sound
+   press **Open test**, or the **T** key. The sound
    goes quiet and a banner tells you what to do, with a countdown:
 
    | Task | What you do | Seconds |
@@ -297,7 +305,7 @@ whether the thumb reaches each fingertip, for both hands at once.
    | Spread, then close | fingers straight; spread as far as you can, then squeeze together; repeat | 10 |
    | Thumb to each fingertip | thumb tip to index, middle, ring, pinky and back; keep going | 12 |
 
-   Each task has 4 seconds of "get ready" first. Live numbers at the bottom
+   Each task waits until you press **Start** or **Space** (since i1.04). Live numbers at the bottom
    show the best values so far, and a red line warns when a hand has left
    the picture.
 4. At the end the recording saves itself (the usual two files), and a short
@@ -650,7 +658,7 @@ code (`src/settings/mappings/first-steps.ts`).
 | R | start or stop recording |
 | M | add a marker to the recording |
 | T | start or stop the test chosen in the Test menu (0.6, 0.9) |
-| Space | Ready, in the rhythm test (0.9) |
+| Space | Start the next part of a test (i1.04), or Ready in the rhythm test (0.9) |
 | W | start or stop a tremor recording while you play (0.9) |
 | K, Shift+K | next key, previous key |
 | 1, 2, 3, 4, 5, 6 | way of playing |

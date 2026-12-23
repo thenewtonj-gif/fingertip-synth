@@ -33,7 +33,7 @@
 
 import type { HandFrame, Side } from '../types';
 import { SIDES } from '../types';
-import type { RomView } from './rom-test';
+import type { TestView } from './guided-test';
 
 export type SetupCheckSettings = {
   /** How long the check watches, in seconds. */
@@ -276,7 +276,7 @@ export class SetupCheck {
    * The banner on the picture (the same look as the guided tests): while
    * running, the instruction and a countdown; for 6 seconds after, the verdict.
    */
-  view(nowMs: number): RomView | null {
+  view(nowMs: number): TestView | null {
     if (this.running) {
       const left = Math.max(0, Math.ceil(this.settings.seconds - (nowMs - this.startMs) / 1000));
       const missing = SIDES.filter((side) => !(this.samples.at(-1)?.hands[side]));

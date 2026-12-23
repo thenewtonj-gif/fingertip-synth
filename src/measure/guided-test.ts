@@ -10,8 +10,9 @@
 //       runs them all the same way.
 //
 //    2. StepTest: a ready-made runner for tests that are a list of tasks,
-//       each with a "get ready" countdown in front of it. A new test only
-//       fills in what is special about it (what to measure, what to show).
+//       and each task waits until the player presses Start (i1.04; before
+//       that a countdown started it). A new test only fills in what is
+//       special about it (what to measure, what to show).
 //       A task can also run "until ready": it lasts until the player presses
 //       Ready (used by the rhythm test, whose metronome plays until then).
 //
@@ -30,11 +31,11 @@ import { SIDES } from '../types';
 // ----- What the screen shows --------------------------------------------------------
 
 export type TestView = {
-  /** 'prepare' = get ready for the task; 'task' = doing it; 'done' = results. */
+  /** 'prepare' = before the task, until Start is pressed; 'task' = doing it; 'done' = results. */
   phase: 'prepare' | 'task' | 'done';
   title: string;
   instruction: string;
-  /** Whole seconds left in this step (0 when done, or when the step waits for Ready). */
+  /** Whole seconds left in this step (0 when done, or when the step waits for something). */
   secondsLeft: number;
   /** 1-based task number, and how many tasks there are. */
   taskNumber: number;
@@ -49,8 +50,13 @@ export type TestView = {
   compact?: boolean;
   /** Light up the beat lamp this frame (the rhythm test's visual metronome). */
   flash?: boolean;
-  /** Show "press Ready" instead of a countdown. */
-  waitingForReady?: boolean;
+  /**
+   * What the step waits for, instead of a countdown:
+   *   'start'  the Start button (or Space), before a task
+   *   'hands'  Start was pressed; the hands have to come back into the picture
+   *   'ready'  the Ready button (or Space), which ends the task
+   */
+  waitingFor?: 'start' | 'hands' | 'ready';
 };
 
 /** Called when a task starts or ends; main.ts turns these into recording events. */
@@ -78,7 +84,7 @@ export interface GuidedTest {
   summary(): Record<string, unknown>;
   /** Extra facts for "measurement" (for example how angles are measured). */
   measurementInfo?(): Record<string, unknown>;
-  /** The Ready button (or Space). Only some tests listen. */
+  /** The Start or Ready button (or Space). Returns false if it had no effect. */
   ready?(timeMs: number): boolean;
 }
 
@@ -97,7 +103,7 @@ export type StepTask = {
   untilReady?: boolean;
   /** For an untilReady task: Ready is ignored before this many seconds. */
   minSeconds?: number;
-  /** Start straight after the previous task, with no "get ready" step. */
+  /** Start straight after the previous task, without waiting for Start. */
   noPrepare?: boolean;
 };
 
@@ -106,8 +112,11 @@ export type StepProtocol = {
   version: string;
   /** Said once before the first task. */
   setup: string;
-  /** Seconds of "get ready" before each task (with its instruction showing). */
-  prepareSeconds: number;
+  /**
+   * After Start is pressed, a task begins once its hands have been in the
+   * picture for this many seconds. So reaching for the button is not measured.
+   */
+  settleSeconds: number;
   tasks: StepTask[];
 };
 
@@ -116,6 +125,9 @@ export const REPORT_HINT = 'The recording is saved. Its report is under Reports 
 
 /** How long the results stay on screen after a test ends. */
 export const SHOW_RESULTS_MS = 12000;
+
+/** If one of the hands does not show up within this many seconds after Start, the other one is enough. */
+const ONE_HAND_AFTER_S = 4;
 
 type Step = { kind: 'prepare' | 'task'; task: StepTask; index: number };
 
@@ -135,6 +147,8 @@ export abstract class StepTest implements GuidedTest {
   private stepIndex = -1; //  -1 = not running
   private stepStartMs = 0;
   private readyPressed = false;
+  private startPressedMs: number | null = null; // when Start was pressed for the next task
+  private settledSinceMs: number | null = null; // since when its hands have been in the picture
   private finishedAtMs: number | null = null;
   protected cancelled = false;
   /** Hands missing from the picture in the latest frame. */
@@ -158,7 +172,7 @@ export abstract class StepTest implements GuidedTest {
     return this.finishedAtMs !== null && timeMs - this.finishedAtMs < SHOW_RESULTS_MS;
   }
 
-  /** The task that is running now (not during "get ready"), or null. */
+  /** The task that is running now (not while it waits for Start), or null. */
   protected get currentTask(): StepTask | null {
     if (!this.isRunning) return null;
     const step = this.steps[this.stepIndex];
@@ -176,6 +190,7 @@ export abstract class StepTest implements GuidedTest {
     this.finishedAtMs = null;
     this.cancelled = false;
     this.readyPressed = false;
+    this.startPressedMs = this.settledSinceMs = null;
     this.missing = [];
     this.reset();
   }
@@ -188,8 +203,17 @@ export abstract class StepTest implements GuidedTest {
     this.finishedAtMs = timeMs;
   }
 
-  /** The Ready button: ends an untilReady task once its minimum time has passed. Returns false if too early. */
+  /**
+   * The Start or Ready button. Before a task it starts the task. In an
+   * untilReady task it ends the task, once its minimum time has passed.
+   */
   ready(timeMs: number): boolean {
+    if (!this.isRunning) return false;
+    if (this.steps[this.stepIndex].kind === 'prepare') {
+      if (this.startPressedMs !== null) return false; // already pressed
+      this.startPressedMs = timeMs;
+      return true;
+    }
     const task = this.currentTask;
     if (!task?.untilReady) return false;
     if (timeMs - this.stepStartMs < (task.minSeconds ?? 0) * 1000) return false; // too early
@@ -197,9 +221,15 @@ export abstract class StepTest implements GuidedTest {
     return true;
   }
 
-  /** True while the running task waits for the Ready button. */
-  get waitingForReady(): boolean {
-    return !!this.currentTask?.untilReady;
+  /** Start was pressed: have the hands been in the picture long enough to begin? */
+  private settled(task: StepTask, now: number): boolean {
+    if (this.startPressedMs === null) return false;
+    const watched = this.watchedSides(task);
+    const seen = (watched.length ? watched : SIDES).filter((side) => !this.missing.includes(side));
+    const oneIsEnough = !watched.length || now - this.startPressedMs >= ONE_HAND_AFTER_S * 1000;
+    if (!seen.length || (!oneIsEnough && seen.length < watched.length)) this.settledSinceMs = null;
+    else this.settledSinceMs ??= now;
+    return this.settledSinceMs !== null && now - this.settledSinceMs >= this.protocol.settleSeconds * 1000;
   }
 
   update(frame: HandFrame): boolean {
@@ -208,12 +238,14 @@ export abstract class StepTest implements GuidedTest {
     this.missing = SIDES.filter((side) => !frame.raw[side]);
 
     let step = this.steps[this.stepIndex];
-    const stepSeconds = step.kind === 'prepare' ? this.protocol.prepareSeconds : step.task.seconds;
-    const timeUp = now - this.stepStartMs >= stepSeconds * 1000;
-    const readyNow = step.kind === 'task' && step.task.untilReady && this.readyPressed;
-    if (timeUp || readyNow) {
+    const over =
+      step.kind === 'prepare'
+        ? this.settled(step.task, now)
+        : now - this.stepStartMs >= step.task.seconds * 1000 || (step.task.untilReady && this.readyPressed);
+    if (over) {
       if (step.kind === 'task') this.endTask(step.task, now);
       this.readyPressed = false;
+      this.startPressedMs = this.settledSinceMs = null;
       this.stepIndex += 1;
       this.stepStartMs = now;
       if (this.stepIndex >= this.steps.length) {
@@ -254,24 +286,24 @@ export abstract class StepTest implements GuidedTest {
     }
 
     const step = this.steps[this.stepIndex];
-    const stepSeconds = step.kind === 'prepare' ? this.protocol.prepareSeconds : step.task.seconds;
-    const secondsLeft = Math.max(0, Math.ceil(stepSeconds - (timeMs - this.stepStartMs) / 1000));
+    const secondsLeft = Math.max(0, Math.ceil(step.task.seconds - (timeMs - this.stepStartMs) / 1000));
     const instruction =
       step.kind === 'prepare' && step.index === 0 ? `${this.protocol.setup}  Then: ${step.task.instruction}` : step.task.instruction;
-    const waiting = step.kind === 'task' && !!step.task.untilReady;
+    const waitingFor =
+      step.kind === 'prepare' ? (this.startPressedMs === null ? 'start' : 'hands') : step.task.untilReady ? 'ready' : undefined;
 
     return {
       phase: step.kind,
       title: step.kind === 'prepare' ? `Next: ${step.task.title}` : step.task.title,
       instruction,
-      secondsLeft: waiting ? 0 : secondsLeft,
+      secondsLeft: waitingFor ? 0 : secondsLeft,
       taskNumber: step.index + 1,
       taskCount,
-      lines: step.kind === 'task' ? this.liveLines(step.task, timeMs) : [],
+      lines: step.kind === 'task' ? this.liveLines(step.task, timeMs) : waitingFor === 'hands' ? ['It begins when your hands are in the picture.'] : [],
       missing: this.missing.filter((side) => this.watchedSides(step.task).includes(side)),
       hands: this.watchedSides(step.task),
       flash: this.hasBeatLamp ? this.flash(timeMs) : undefined,
-      waitingForReady: waiting,
+      waitingFor,
     };
   }
 
@@ -287,7 +319,7 @@ export abstract class StepTest implements GuidedTest {
   protected onTaskStart(_task: StepTask, _frame: HandFrame): void {}
   /** A task has just ended (time up, Ready, or stopped). */
   protected onTaskEnd(_task: StepTask, _timeMs: number): void {}
-  /** One frame. `task` is the running task (null while getting ready). */
+  /** One frame. `task` is the running task (null while it waits for Start). */
   protected abstract onFrame(frame: HandFrame, task: StepTask | null, preparing: StepTask | null): void;
   /** Live feedback lines while a task runs. */
   protected abstract liveLines(task: StepTask, timeMs: number): string[];

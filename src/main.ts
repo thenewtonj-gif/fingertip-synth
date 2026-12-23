@@ -91,7 +91,7 @@ import { formatNumbers } from './ui/numbers';
 import type { VisualSettings } from './visuals/overlay';
 import { Overlay } from './visuals/overlay';
 import { PianoStrip } from './visuals/piano-strip';
-import { APP_VERSION } from './version';
+import { APP_NAME, APP_VERSION } from './version';
 import type { Moment } from './views/view';
 import { ViewSwitch } from './views/view-switch';
 import { standardView } from './views/standard';
@@ -196,6 +196,8 @@ const recorder = new Recorder(SETTINGS.recorder); //                            
 const recordings = new RecordingLibrary(globalThis.indexedDB); //                         the recordings kept in this browser (i1.00)
 const reportWindow = new ReportWindow(recordings, SETTINGS.recorder.downloadGapMs); //    reports and history (i1.00)
 const versionLine = document.getElementById('app-version'); // which version is running (v0.9.2)
+document.title = APP_NAME;
+for (const element of document.querySelectorAll('[data-app-name]')) element.textContent = APP_NAME;
 if (versionLine) versionLine.textContent = `Version ${APP_VERSION}`;
 // ----- The guided tests (v0.6, v0.9). Their task starts and ends become recording events.
 const noteTask = ({ phase, task }: { phase: 'start' | 'end'; task: string }) => recorder.addEvent('task', { phase, task });
@@ -463,11 +465,14 @@ function processFrame(clock: FrameClock): void {
 
   // ----- 9 RECORDER: save the raw data (does nothing unless recording) ------------
   const withinTimeLimit = recorder.addFrame(frame);
-  if (!withinTimeLimit) stopRecording();
+  if (!withinTimeLimit) {
+    if (shownTest?.isRunning) stopTest(); // (left waiting for Start until the longest recording was full)
+    else stopRecording();
+  }
 
   // ----- GUIDED TEST: next step, live numbers; stop the recording when it ends ----
   if (shownTest?.update(frame)) finishTest();
-  if (shownTest === rhythmTest) panel.setReadyWanted(rhythmTest.waitingForReady);
+  panel.setWaitingFor(shownTest?.isRunning ? shownTest.view(clock.timeMs)?.waitingFor : undefined);
 
   // ----- SETUP CHECK (v0.8): collect light, frame rate and hands; judge at the end
   if (setupCheck.isRunning && setupCheck.update(frame, pictureBrightness(), trackingMs)) {
@@ -1148,10 +1153,10 @@ function finishTest(completed = true): void {
   views.setLocked(false);
   refreshView();
   if (!viewPlaysMusic()) stopAllSound();
-  panel.setReadyWanted(false);
+  panel.setWaitingFor(undefined);
 }
 
-/** The Ready button or Space: tell the running test (only the rhythm test listens). */
+/** The Start or Ready button, or Space: tell the running test. */
 function pressReady(): void {
   if (!shownTest?.isRunning || !shownTest.ready) return;
   const accepted = shownTest.ready(lastFrame?.clock.timeMs ?? 0);
@@ -1377,6 +1382,7 @@ const views = new ViewSwitch(
     new MusicianView(),
     new MedicalView(
       {
+        stopTest,
         recordings: () => recordings.list(),
         who: () => ({ id: panel.getPatientId(), name: panel.getName() }),
         toggleTest,

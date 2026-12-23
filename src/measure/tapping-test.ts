@@ -26,11 +26,11 @@ import { CLOSE_BELOW, OPEN_ABOVE, TapDetector, palmLengthMm, tapGap } from './ta
 
 export const TAPPING_PROTOCOL: StepProtocol = {
   id: 'finger-tapping',
-  version: '1.1',
+  version: '1.2', // raised in i1.04: a task starts with a button, not after a countdown
   setup:
     'Rest your elbow on the table and hold your hand up, palm towards the camera, about 50 cm away. ' +
     'Your thumb and index finger must stay in the picture.',
-  prepareSeconds: 4,
+  settleSeconds: 1,
   tasks: [
     {
       id: 'tap-right',

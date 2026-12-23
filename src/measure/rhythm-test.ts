@@ -33,11 +33,11 @@ import { TapDetector, tapGap } from './taps';
 
 export const RHYTHM_PROTOCOL: StepProtocol = {
   id: 'rhythm-sync-continue',
-  version: '1.1',
+  version: '1.2', // raised in i1.04: a task starts with a button, not after a countdown
   setup:
     'Hold one hand up, palm towards the camera, thumb and index finger in the picture. ' +
     'You will tap your index finger on your thumb.',
-  prepareSeconds: 4,
+  settleSeconds: 1,
   tasks: [
     {
       id: 'sync',

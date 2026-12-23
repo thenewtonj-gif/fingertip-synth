@@ -19,6 +19,7 @@
 //    below looks it up. If you rename an id in index.html, rename it here too.
 // =============================================================================
 
+import type { TestView } from '../measure/guided-test';
 import type { Controls, Side } from '../types';
 import { isOn } from '../types';
 import type { KeyName, ScaleName, Spelling } from '../music/theory';
@@ -119,13 +120,13 @@ export type PanelHandlers = {
   onRoom(value: number): void;
   onRecordToggle(): void;
   onMarker(): void;
-  /** The "Start test" button (or the T key): start the chosen test, or stop a running one. (v0.6, v0.9) */
+  /** The "Open test" button (or the T key): start the chosen test, or stop a running one. (v0.6, v0.9) */
   onStartTest(): void;
   /** The Test menu changed (v0.9). */
   onTestChoice(id: TestChoice): void;
   /** The Metronome menu changed, beats per minute (v0.9). */
   onTempo(bpm: number): void;
-  /** The Ready button (or Space): the rhythm test's metronome can stop (v0.9). */
+  /** The Start or Ready button (or Space): a task can start, or the metronome can stop (v0.9, i1.04). */
   onReady(): void;
   /** "Record while playing" (or the W key): start or stop a tremor recording (v0.9). */
   onTremorRecording(): void;
@@ -261,6 +262,7 @@ export class Panel {
   private tempoSelect = find<HTMLSelectElement>('tempo-select');
   private tempoRow = find<HTMLLabelElement>('tempo-row');
   private testButton = find<HTMLButtonElement>('test-button');
+  private testRunning = false;
   private readyButton = find<HTMLButtonElement>('ready-button');
   private tremorMinutes = find<HTMLSelectElement>('tremor-minutes');
   private tremorButton = find<HTMLButtonElement>('tremor-button');
@@ -362,10 +364,8 @@ export class Panel {
 
       const key = event.key.toLowerCase();
       if (key === ' ') {
-        if (!this.readyButton.disabled) {
-          event.preventDefault(); // Space would otherwise scroll the page or press a button
-          handlers.onReady();
-        }
+        if (this.testRunning) event.preventDefault(); // Space would otherwise scroll the page or press a button
+        if (!this.readyButton.disabled && !event.repeat) handlers.onReady();
         return;
       }
       if (key === 'r') handlers.onRecordToggle();
@@ -561,7 +561,8 @@ export class Panel {
    */
   setTestRunning(running: TestChoice | 'tremor' | null): void {
     const menuTest = running !== null && running !== 'tremor';
-    this.testButton.textContent = menuTest ? 'Stop the test' : 'Start test';
+    this.testRunning = running !== null;
+    this.testButton.textContent = menuTest ? 'Stop the test' : 'Open test';
     this.testButton.classList.toggle('recording', menuTest);
     this.testButton.disabled = running === 'tremor';
     this.tremorButton.textContent = running === 'tremor' ? 'Stop tremor recording' : 'Record while playing';
@@ -570,7 +571,6 @@ export class Panel {
     this.testSelect.disabled = running !== null;
     this.tempoSelect.disabled = running !== null;
     this.tremorMinutes.disabled = running !== null;
-    this.readyButton.disabled = running !== 'rhythm';
     this.recordButton.disabled = running !== null;
     this.reportsButton.disabled = running !== null;
   }
@@ -581,9 +581,12 @@ export class Panel {
     this.showTempo();
   }
 
-  /** Light the Ready button while the rhythm test waits for it. */
-  setReadyWanted(wanted: boolean): void {
+  /** The button that a test waits for: Start before a task, Ready in the rhythm test. Off when it waits for neither. */
+  setWaitingFor(what: TestView['waitingFor']): void {
+    const wanted = what === 'start' || what === 'ready';
+    this.readyButton.disabled = !wanted;
     this.readyButton.classList.toggle('recording', wanted);
+    if (wanted) this.readyButton.textContent = what === 'ready' ? 'Ready' : 'Start';
   }
 
   setRecording(isRecording: boolean, seconds: number, markers = 0): void {
@@ -665,7 +668,7 @@ export class Panel {
     this.forgetButton.hidden = ids.length === 0;
   }
 
-  /** Say next to the Start test button whose recording it will be, so a test is not saved under the last person. */
+  /** Say next to the Open test button whose recording it will be, so a test is not saved under the last person. */
   private showWho(): void {
     const id = this.getPatientId();
     const name = this.getName();

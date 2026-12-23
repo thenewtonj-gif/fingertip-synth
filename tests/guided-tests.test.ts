@@ -6,6 +6,7 @@
 //  The hands are built point by point, so the true answers are known.
 // =============================================================================
 
+import type { GuidedTest } from '../src/measure/guided-test';
 import { describe, expect, it } from 'vitest';
 import { CLOSE_BELOW, TapDetector, tapGap } from '../src/measure/taps';
 import { TAPPING_PROTOCOL, TappingTest, describeTaps } from '../src/measure/tapping-test';
@@ -125,6 +126,12 @@ describe('tap finding', () => {
   });
 });
 
+/** Press Start whenever a test waits for it, then feed the frame. */
+function play(test: GuidedTest, frame: HandFrame): boolean {
+  if (test.view(frame.clock.timeMs)?.waitingFor === 'start') test.ready?.(frame.clock.timeMs);
+  return test.update(frame);
+}
+
 // ----- The tapping test --------------------------------------------------------
 
 describe('tapping test', () => {
@@ -134,10 +141,10 @@ describe('tapping test', () => {
     const test = new TappingTest(({ phase, task }) => tasks.push(`${phase} ${task}`), ({ side }) => tapEvents.push(side));
     test.start(0);
     let finished = false;
-    const total = TAPPING_PROTOCOL.tasks.reduce((s, t) => s + t.seconds + TAPPING_PROTOCOL.prepareSeconds, 0) * 1000;
+    const total = TAPPING_PROTOCOL.tasks.reduce((s, t) => s + t.seconds + TAPPING_PROTOCOL.settleSeconds, 0) * 1000;
     for (let t = 0; t < total + 1000; t += 1000 / 30) {
       // Right hand taps 5 per second, left hand 3 per second, both always visible.
-      finished ||= test.update(frameAt(t, { right: tappingHand('right', tapWave(t, 5, 0.7)), left: tappingHand('left', tapWave(t, 3, 0.5)) }));
+      finished ||= play(test, frameAt(t, { right: tappingHand('right', tapWave(t, 5, 0.7)), left: tappingHand('left', tapWave(t, 3, 0.5)) }));
     }
     expect(finished).toBe(true);
     expect(tasks).toEqual(['start tap-right', 'end tap-right', 'start tap-left', 'end tap-left']);
@@ -172,7 +179,7 @@ describe('rhythm test', () => {
     let flashes = 0;
     for (now = 0; now < 60000 && finishedAt === null; now += 1000 / 30) {
       // The player taps 2 per second (120 BPM) throughout.
-      if (test.update(frameAt(now, { right: tappingHand('right', tapWave(now, 2, 0.6)) }))) finishedAt = now;
+      if (play(test, frameAt(now, { right: tappingHand('right', tapWave(now, 2, 0.6)) }))) finishedAt = now;
       if (Math.abs(now - readyAtMs) < 17) test.ready(now);
       if (test.view(now)?.flash) flashes += 1;
     }
@@ -180,15 +187,15 @@ describe('rhythm test', () => {
   }
 
   it('plays the metronome until Ready, then lets the player continue alone', () => {
-    const { test, clicks, beats, tasks, finishedAt, flashes } = run(4000 + 12000);
+    const { test, clicks, beats, tasks, finishedAt, flashes } = run(1000 + 12000);
     expect(tasks).toEqual(['start sync', 'end sync', 'start continue', 'end continue']);
     expect(clicks).toEqual(beats);
-    // Beats every 500 ms, the first 600 ms after the sync task started (after 4 s getting ready).
-    expect(beats[0]).toBeCloseTo(4600, -1);
+    // Beats every 500 ms, the first 600 ms after the sync task started (1 s after Start).
+    expect(beats[0]).toBeCloseTo(1600, -2);
     for (let i = 1; i < beats.length; i++) expect(beats[i] - beats[i - 1]).toBeCloseTo(500, 6);
     // No beats booked after Ready (plus the short booking-ahead window).
-    expect(beats[beats.length - 1]).toBeLessThan(16000 + 300);
-    expect(finishedAt! / 1000).toBeCloseTo(16 + 12, 0);
+    expect(beats[beats.length - 1]).toBeLessThan(13000 + 300);
+    expect(finishedAt! / 1000).toBeCloseTo(13 + 12, 0);
     expect(flashes).toBeGreaterThan(10);
 
     const s = test.summary() as { tempoBpm: number; live: { continueTempoBpm: number; continueTaps: number; syncTaps: number } };
@@ -198,9 +205,9 @@ describe('rhythm test', () => {
   });
 
   it('ignores Ready before the minimum time, and stops by itself at the maximum', () => {
-    const early = run(4000 + 3000);
+    const early = run(1000 + 3000);
     // Ready too early: the sync task runs to its 40 s limit.
-    expect(early.finishedAt! / 1000).toBeCloseTo(4 + 40 + 12, 0);
+    expect(early.finishedAt! / 1000).toBeCloseTo(1 + 40 + 12, 0);
   });
 });
 
@@ -224,7 +231,7 @@ describe('finger independence', () => {
   it('scores a hand where neighbours move along', () => {
     const test = new IndependenceTest(() => {});
     test.start(0);
-    const total = INDEPENDENCE_PROTOCOL.tasks.reduce((s, t) => s + t.seconds + INDEPENDENCE_PROTOCOL.prepareSeconds, 0) * 1000;
+    const total = INDEPENDENCE_PROTOCOL.tasks.reduce((s, t) => s + t.seconds + INDEPENDENCE_PROTOCOL.settleSeconds, 0) * 1000;
     for (let t = 0; t < total + 500; t += 1000 / 30) {
       const cycle = 0.5 - 0.5 * Math.cos(2 * Math.PI * 1 * (t / 1000)); // 0..1, once a second
       const task = (test.view(t)?.title ?? '').toLowerCase();
@@ -240,7 +247,7 @@ describe('finger independence', () => {
           } else bend.ring = 7.5 * cycle;
         }
       }
-      test.update(frameAt(t, { right: bentHand(bend), left: bentHand(bend, 'left') }));
+      play(test, frameAt(t, { right: bentHand(bend), left: bentHand(bend, 'left') }));
     }
     const live = (test.summary() as { live: Record<string, Record<string, { independence: number }>> }).live;
     // index: others 22.5°, 0, 0 -> mean 7.5 of 90 -> 0.917

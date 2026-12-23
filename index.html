@@ -35,7 +35,7 @@
          Buttons with data-view-button change the view (src/views/view-switch.ts).
          ===================================================================== -->
     <header id="view-bar" class="view-bar">
-      <b class="brand">Fingertip Synth</b>
+      <b class="brand"><span data-app-name>Fingertip Synth</span> View:</b>
       <div class="view-buttons" role="group" aria-label="View">
           <button data-view-button="standard" title="Everything in one panel">Standard</button>
           <button data-view-button="musician" title="Big chord names, sounds, beat and loops">Musician</button>
@@ -74,25 +74,25 @@
               <span class="mark" aria-hidden="true"></span>
               <div><b>Range of motion</b><small>About 1 min, both hands</small><small class="when"></small></div>
               
-              <span class="actions"><button class="start-test">Start</button><button class="see-report" hidden>Report</button></span>
+              <span class="actions"><button class="start-test">Open</button><button class="see-report" hidden>Report</button></span>
             </li>
             <li data-test="tapping">
               <span class="mark" aria-hidden="true"></span>
               <div><b>Finger tapping</b><small>15 s each hand</small><small class="when"></small></div>
               
-              <span class="actions"><button class="start-test">Start</button><button class="see-report" hidden>Report</button></span>
+              <span class="actions"><button class="start-test">Open</button><button class="see-report" hidden>Report</button></span>
             </li>
             <li data-test="rhythm">
               <span class="mark" aria-hidden="true"></span>
               <div><b>Rhythm</b><small>Tap with a click, then alone</small><small class="when"></small></div>
               <span data-borrow="tempo-select" data-bare></span>
-              <span class="actions"><button class="start-test">Start</button><button class="see-report" hidden>Report</button></span>
+              <span class="actions"><button class="start-test">Open</button><button class="see-report" hidden>Report</button></span>
             </li>
             <li data-test="independence">
               <span class="mark" aria-hidden="true"></span>
               <div><b>Finger independence</b><small>About 45 s, both hands</small><small class="when"></small></div>
               
-              <span class="actions"><button class="start-test">Start</button><button class="see-report" hidden>Report</button></span>
+              <span class="actions"><button class="start-test">Open</button><button class="see-report" hidden>Report</button></span>
             </li>
             <li data-test="tremor">
               <span class="mark" aria-hidden="true"></span>
@@ -179,13 +179,14 @@
           </div>
           <div id="medical-lamp" hidden></div>
           <div id="medical-ready" hidden><span data-borrow="ready-button"></span><small>or press Space</small></div>
+          <button id="medical-stop" hidden>Stop</button>
           <div id="medical-countdown"></div>
           <pre id="medical-lines"></pre>
         </div>
 
         <!-- Shown before the instrument has been started. -->
         <div id="start-screen" class="cover">
-          <h1>Fingertip Synth</h1>
+          <h1 data-app-name>Fingertip Synth</h1>
           <p id="app-version" class="status"></p>
           <p>An instrument you play with your fingertips in front of the camera.</p>
           <div class="view-cards" role="group" aria-label="Choose a view">
@@ -233,7 +234,7 @@
           <button id="engineering-detail-next">Next</button>
           <button id="engineering-detail-close" title="Esc">Close</button>
         </header>
-        <canvas id="engineering-detail-canvas"></canvas>
+        <div class="detail-chart"><canvas id="engineering-detail-canvas"></canvas></div>
         <div class="detail-numbers"><table id="engineering-detail-numbers"></table></div>
         <div class="detail-text">
           <h3>What it shows</h3>
@@ -453,7 +454,7 @@
         <section data-panel-in="">
           <h2>Measure</h2>
           <label>Test
-            <select id="test-select" title="Which guided test the Start test button runs">
+            <select id="test-select" title="Which guided test the Open test button opens">
               <option value="rom">Range of motion (about 1 min)</option>
               <option value="tapping">Finger tapping (15 s each hand)</option>
               <option value="rhythm">Rhythm: tap with the click, then alone</option>
@@ -469,8 +470,8 @@
             </select>
           </label>
           <div class="row">
-            <button id="test-button" disabled title="Start the chosen test. It records itself. (T)">Start test</button>
-            <button id="ready-button" disabled title="Rhythm test: you are locked on to the click (Space)">Ready</button>
+            <button id="test-button" disabled title="Open the chosen test. You start each part yourself. It records itself. (T)">Open test</button>
+            <button id="ready-button" disabled title="Start the next part of the test, when you are ready (Space)">Start</button>
           </div>
           <p class="hint" id="who-line"></p>
           <p class="hint" id="test-hint">Follow the instructions on screen. The sound is off during a test, and the report opens by itself at the end.</p>
@@ -565,7 +566,7 @@
         </ul>
         <p><b>Settings</b> at the top opens the other controls in every view. One piano key can have two names: <b>Note names</b> chooses C#, Db or both.</p>
         <h2>The hand tests</h2>
-        <p>Under <b>Measure</b> are short tests: how far your fingers move, how fast and evenly you tap, how well you keep a beat, and how steady your hands are. Pick one and press <b>Start test</b>. The instructions appear on the picture and the report opens at the end.</p>
+        <p>Under <b>Measure</b> are short tests: how far your fingers move, how fast and evenly you tap, how well you keep a beat, and how steady your hands are. Pick one and press <b>Open test</b>. Read what to do, then press <b>Start</b> or Space: each part begins once your hands are back in the picture. The instructions appear on the picture and the report opens at the end.</p>
         <p>To follow somebody over time, type the same <b>Patient ID</b> (any short code) every time. <b>Reports</b> then compares the days. <b>Big picture</b> there shows all tests on one page, beside normal ranges from published studies.</p>
         <h2>If something is off</h2>
         <ul>

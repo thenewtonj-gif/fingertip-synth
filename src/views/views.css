@@ -258,7 +258,7 @@ body.settings-open:not([data-view='standard']) .panel {
 }
 #now-chord {
   /* As large as the name allows: --letters is how many it has. */
-  font: 600 min(calc((var(--side) - 32px) / var(--letters, 2) * 1.5), 34cqh, 170px) / 1 ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
+  font: 600 min(calc((var(--side) - 32px) / var(--letters, 2) * 1.4), 34cqh, 170px) / 1 ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
   white-space: nowrap;
 }
 #now-chord.resting {
@@ -337,16 +337,19 @@ body.settings-open:not([data-view='standard']) .panel {
 }
 /* On the picture, only the recording clock. */
 [data-view='musician'] #hud-status,
-[data-view='medical'] #hud-status {
+[data-view='medical'] #hud-status,
+[data-view='engineering'] #hud-status {
   display: none;
 }
 [data-view='musician'] .hud,
-[data-view='medical'] .hud {
+[data-view='medical'] .hud,
+[data-view='engineering'] .hud {
   padding: 0;
   background: none;
 }
 [data-view='musician'] .hud-recording,
-[data-view='medical'] .hud-recording {
+[data-view='medical'] .hud-recording,
+[data-view='engineering'] .hud-recording {
   padding: 4px 10px;
   border-radius: 6px;
   background: rgba(20, 8, 8, 0.8);
@@ -631,7 +634,7 @@ body.settings-open:not([data-view='standard']) .panel {
   position: relative;
   align-self: stretch;
   display: grid;
-  grid-template-columns: 1fr auto auto auto;
+  grid-template-columns: 1fr repeat(4, auto);
   align-items: center;
   gap: 0 16px;
   /* A fixed height, so that the picture does not jump when the words change. */
@@ -687,11 +690,17 @@ body.settings-open:not([data-view='standard']) .panel {
 #medical-ready {
   text-align: center;
 }
-#medical-ready button {
+#medical-ready button,
+#medical-stop {
   padding: 14px 24px;
   font-size: 20px;
   background: var(--accent);
   color: #fff;
+}
+#medical-stop {
+  background: #fff;
+  color: var(--danger, #b3261e);
+  border: 2px solid currentColor;
 }
 #medical-ready small {
   display: block;
@@ -874,12 +883,15 @@ body.settings-open:not([data-view='standard']) .panel {
 [data-view='engineering'] .picture-detail {
   position: absolute;
   z-index: 1;
-  right: 10px;
+  left: 10px; /* the chord boxes are on the right */
   bottom: 10px;
   padding: 4px 10px;
   font-size: 12px;
   background: rgba(10, 18, 29, 0.8);
 }
+/* Not on the start page, and not over the small picture above an open section (Previous and Next go there). */
+[data-view='engineering'] .picture-detail:disabled,
+.engineering-open .picture-detail,
 .menus-hidden .picture-detail {
   display: none;
 }
@@ -921,8 +933,17 @@ body.settings-open:not([data-view='standard']) .panel {
 .engineering-detail header button {
   padding: 4px 10px;
 }
-#engineering-detail-canvas {
+/* The canvas is taken out of the layout (absolute). Otherwise Safari makes the
+   row as tall as the drawing and the chart runs behind the numbers (i1.04). */
+.detail-chart {
   grid-area: chart;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+#engineering-detail-canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   margin: 0;
@@ -979,7 +1000,7 @@ body.settings-open:not([data-view='standard']) .panel {
   grid-template: auto minmax(0, 1fr) / minmax(0, 1.1fr) minmax(0, 1fr);
   grid-template-areas: 'head head' 'numbers text';
 }
-.engineering-detail:is([data-section='picture'], [data-section='feed'], [data-section='status']) #engineering-detail-canvas {
+.engineering-detail:is([data-section='picture'], [data-section='feed'], [data-section='status']) .detail-chart {
   display: none;
 }
 .in-engineering figure.tall {
@@ -1029,9 +1050,6 @@ body.settings-open:not([data-view='standard']) .panel {
    5. NARROW WINDOWS, AND PAPER
    ============================================================================= */
 @media (max-width: 1100px) {
-  .brand {
-    display: none;
-  }
   .musician-dock {
     flex-wrap: wrap;
   }

@@ -27,7 +27,7 @@ import type { BySide, FingerName, HandFrame, PlayHand, Side, VoiceCommand } from
 import { FINGER_NAMES, SIDES } from '../types';
 import type { CellPosition, Layout } from '../music/layout';
 import type { ThereminView } from '../music/theremin';
-import type { RomView } from '../measure/rom-test';
+import type { TestView } from '../measure/guided-test';
 import { FINGERTIP, HAND_BONES, WRIST } from '../tracking/hand-model';
 
 // -----------------------------------------------------------------------------
@@ -76,7 +76,7 @@ export type Scene = {
   /** Optional (i1.02): extra drawing by the open view, over the trails and under the hands. */
   underHands?: (ctx: CanvasRenderingContext2D) => void;
   /** Optional (v0.6): a guided test's instructions, countdown and live numbers. The keyboard is hidden meanwhile. */
-  measurement?: RomView;
+  measurement?: TestView;
 };
 
 /** One colour per finger, the same on both hands. */
@@ -183,7 +183,7 @@ export class Overlay {
   // ---------------------------------------------------------------------------
   //  The tremor recording (v0.9): a small timer box in the top right corner
   // ---------------------------------------------------------------------------
-  private drawCompactMeasurement(view: RomView): void {
+  private drawCompactMeasurement(view: TestView): void {
     const { ctx, canvas } = this;
     const W = canvas.width;
     const H = canvas.height;
@@ -214,7 +214,7 @@ export class Overlay {
   // ---------------------------------------------------------------------------
   //  A guided test (v0.6): instruction banner at the top, live numbers below
   // ---------------------------------------------------------------------------
-  private drawMeasurement(view: RomView): void {
+  private drawMeasurement(view: TestView): void {
     const { ctx, canvas } = this;
     const W = canvas.width;
     const H = canvas.height;
@@ -241,16 +241,13 @@ export class Overlay {
     ctx.font = `${textSize}px system-ui, sans-serif`;
     instructionLines.forEach((line, i) => ctx.fillText(line, pad * 2, top + pad * 2 + titleSize + i * lineGap));
 
-    // Countdown and step number at the right ("Ready?" while a task waits for the Ready button).
+    // Countdown and step number at the right (or what the test waits for).
     ctx.textAlign = 'right';
-    if (view.waitingForReady) {
-      ctx.font = `bold ${titleSize}px system-ui, sans-serif`;
-      ctx.fillStyle = '#ffd166';
-      ctx.fillText('Ready? (Space)', W - pad * 2, top + pad);
-    } else if (view.phase !== 'done') {
-      ctx.font = `bold ${Math.round(titleSize * 1.3)}px system-ui, sans-serif`;
-      ctx.fillStyle = view.phase === 'task' ? '#06d6a0' : '#ffd166';
-      ctx.fillText(String(view.secondsLeft), W - pad * 2, top + pad);
+    if (view.phase !== 'done') {
+      const waiting = view.waitingFor && { start: 'Press Space to start', hands: 'Show your hands', ready: 'Ready? (Space)' }[view.waitingFor];
+      ctx.font = `bold ${waiting ? titleSize : Math.round(titleSize * 1.3)}px system-ui, sans-serif`;
+      ctx.fillStyle = view.phase === 'task' && !waiting ? '#06d6a0' : '#ffd166';
+      ctx.fillText(waiting || String(view.secondsLeft), W - pad * 2, top + pad);
       ctx.font = `${textSize}px system-ui, sans-serif`;
       ctx.fillStyle = '#cccccc';
       ctx.fillText(`task ${view.taskNumber} of ${view.taskCount}`, W - pad * 2, top + pad * 1.5 + titleSize * 1.3);
