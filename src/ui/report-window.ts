@@ -6,6 +6,7 @@
 //      - the list of recordings kept in this browser, person by person
 //      - the report of one recording
 //      - one person's tests over time (the history)
+//      - one person's big picture: all tests on one page (the overview)
 //    and lets you print them, save the numbers, save the recording's files,
 //    add recordings from files, and delete recordings.
 //
@@ -21,9 +22,11 @@ import type { Person, RecordingLibrary, StoredRecording } from '../recorder/libr
 import { pairFiles, peopleIn } from '../recorder/library';
 import { fileSafeName, saveFilesToDownloads } from '../recorder/recorder';
 import { reportFor, resultsCsv, stoppedEarly, testName, testOf } from '../report/index';
-import type { HistoryEntry, LeftOut } from '../report/history';
+import type { LeftOut } from '../report/history';
 import { historyCsv, makeHistory } from '../report/history';
-import type { Block, Report } from '../report/report';
+import type { OverviewEntry } from '../report/overview';
+import { headlineOf, makeOverview, overviewCsv } from '../report/overview';
+import type { Block, Card, Report } from '../report/report';
 import { NOT_A_DIAGNOSIS } from '../report/report';
 import { Session, longDate, whoText, whoWhen } from '../report/session';
 import { drawChart } from './charts';
@@ -124,6 +127,7 @@ export class ReportWindow {
     const section = el('section', 'person');
     const tests = person.recordings.filter((r) => testOf(r.meta) !== 'play');
     const head = el('div', 'person-head', el('h2', '', personName(person)));
+    if (tests.length) head.append(button('Big picture', () => void this.openOverview(person)));
     if (tests.length > 1) head.append(button('Tests over time', () => void this.openHistory(person)));
     section.append(head);
     const table = el('table', 'recordings');
@@ -216,7 +220,11 @@ export class ReportWindow {
         button('Save the numbers', () => this.saveText(resultsCsv(session, report), `${recording.name}_${module.fileTag}_results.csv`)),
         button('Save the recording', () => void this.saveFiles(recording)),
       ];
-      this.showReport(report, heading, details, report.rows.length ? tools : tools.slice(1));
+      const person = peopleIn(await this.library.list()).find((p) => p.recordings.some((r) => r.id === id));
+      if (page !== this.page) return;
+      if (!report.rows.length) tools.shift();
+      if (person && testOf(recording.meta) !== 'play') tools.unshift(button('Big picture', () => void this.openOverview(person)));
+      this.showReport(report, heading, details, tools);
     } catch (error) {
       if (page === this.page) this.show([this.backButton()], el('h1', '', 'This report could not be made'), el('p', '', messageOf(error)));
     }
@@ -231,10 +239,33 @@ export class ReportWindow {
   // ---------------------------------------------------------------------------
 
   private async openHistory(person: Person): Promise<void> {
+    const measured = await this.measureAll(person);
+    if (!measured) return;
+    const { entries, leftOut } = measured;
+    const report = makeHistory(entries, leftOut);
+    const tools = [button('Save the numbers', () => this.saveText(historyCsv(person.label, entries), `fingertip_${fileSafeName(person.label) || 'history'}_history_days.csv`))];
+    this.showReport(report, personName(person), ['Tests on the same day are averaged.'], entries.length ? tools : []);
+  }
+
+  // ---------------------------------------------------------------------------
+  //  The big picture: all of one person's tests on one page
+  // ---------------------------------------------------------------------------
+
+  private async openOverview(person: Person): Promise<void> {
+    const measured = await this.measureAll(person);
+    if (!measured) return;
+    const { entries, leftOut } = measured;
+    const report = makeOverview(entries, leftOut);
+    const tools = [button('Save the numbers', () => this.saveText(overviewCsv(person.label, entries), `fingertip_${fileSafeName(person.label) || 'person'}_big_picture.csv`))];
+    this.showReport(report, personName(person), ['The newest finished test of each kind.'], entries.length ? tools : []);
+  }
+
+  /** Measure every test of a person, oldest first, showing the progress. Null if another page was opened meanwhile. */
+  private async measureAll(person: Person): Promise<{ entries: OverviewEntry[]; leftOut: LeftOut[] } | null> {
     const status = el('p', 'hint', 'Measuring ...');
     const page = this.show([this.backButton()], status);
     const tests = person.recordings.filter((r) => testOf(r.meta) !== 'play').reverse(); // oldest first
-    const entries: HistoryEntry[] = [];
+    const entries: OverviewEntry[] = [];
     const leftOut: LeftOut[] = [];
     for (const [i, recording] of tests.entries()) {
       status.textContent = `Measuring ${i + 1} of ${tests.length} ...`;
@@ -247,18 +278,16 @@ export class ReportWindow {
         try {
           const session = await this.load(recording);
           const report = reportFor(recording.meta).make(session);
-          if (report.rows.length) entries.push({ test, condition: report.condition ?? '', date, time, person: name, rate: session.frameRate, rows: report.rows, problem: report.problem });
+          if (report.rows.length) entries.push({ test, condition: report.condition ?? '', date, time, person: name, rate: session.frameRate, rows: report.rows, problem: report.problem, chart: headlineOf(report) });
           else skip('nothing could be measured');
         } catch {
           skip('could not be read'); // one damaged file must not hide the rest
         }
       }
       await new Promise((resolve) => setTimeout(resolve)); // let the page show the progress
-      if (page !== this.page) return;
+      if (page !== this.page) return null;
     }
-    const report = makeHistory(entries, leftOut);
-    const tools = [button('Save the numbers', () => this.saveText(historyCsv(person.label, entries), `fingertip_${fileSafeName(person.label) || 'history'}_history_days.csv`))];
-    this.showReport(report, personName(person), ['Tests on the same day are averaged.'], entries.length ? tools : []);
+    return { entries, leftOut };
   }
 
   // ---------------------------------------------------------------------------
@@ -275,7 +304,7 @@ export class ReportWindow {
       el('h1', '', report.title),
       el('p', 'who', heading),
       el('p', 'hint', ...details.flatMap((d, i) => (i ? [el('br'), d] : [d]))),
-      el('div', 'summary', ...report.summary.map((line) => el('p', '', line))),
+      ...(report.summary.length ? [el('div', 'summary', ...report.summary.map((line) => el('p', '', line)))] : []),
       ...report.blocks.map(drawBlock),
       el('p', 'small-print', NOT_A_DIAGNOSIS),
     );
@@ -301,7 +330,31 @@ export class ReportWindow {
   }
 }
 
+function drawCard(card: Card): HTMLElement {
+  const parts: HTMLElement[] = [el('h2', '', card.title, ...(card.note ? [el('span', 'hint', card.note)] : []))];
+  if (card.lines) parts.push(...card.lines.map((line) => el('p', '', line)));
+  if (card.rows) {
+    const table = el('table', 'results');
+    table.append(el('tr', '', ...(card.columns ?? []).map((name) => el('th', '', name))));
+    for (const row of card.rows) table.append(el('tr', '', ...row.map((text, i) => el(i === 0 ? 'th' : 'td', '', text))));
+    parts.push(table);
+  }
+  if (card.chart) parts.push(drawChart(card.chart));
+  return el('section', 'card', ...parts);
+}
+
+/** A link to another website; only https addresses written in this app's own code get here. */
+function link(text: string, url: string): HTMLAnchorElement {
+  const a = el('a', '', text);
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noreferrer';
+  return a;
+}
+
 function drawBlock(block: Block): HTMLElement {
+  if (block.kind === 'cards') return el('div', 'cards', ...block.cards.map(drawCard));
+  if (block.kind === 'links') return el('section', 'small-print', el('h2', '', block.title), ...block.items.map(({ text, url, linkText }) => el('p', '', `${text} `, link(linkText, url))));
   if (block.kind === 'charts') return el('div', 'charts', ...block.charts.map(drawChart));
   if (block.kind === 'text') {
     return el('section', block.tone === 'warning' ? 'warning' : '', ...(block.title ? [el('h2', '', block.title)] : []), ...block.lines.map((line) => el('p', '', line)));

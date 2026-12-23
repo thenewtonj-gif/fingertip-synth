@@ -4,7 +4,7 @@
 //  WHAT THIS MODULE DOES
 //    Turns a chart description (report/report.ts) into an SVG drawing with a
 //    legend and a box with the exact numbers when you point at it. It knows
-//    nothing about hands or tests, only about lines and bars.
+//    nothing about hands or tests, only about lines, bars and ranges.
 //
 //  THE LOOK
 //    The left hand is always blue and the right hand always orange, in every
@@ -12,7 +12,7 @@
 //    Every number in a chart is also in one of the report's tables.
 // =============================================================================
 
-import type { BarChart, Chart, LineChart, LineSeries } from '../report/report';
+import type { BarChart, Chart, LineChart, LineSeries, RangeChart } from '../report/report';
 import type { Side } from '../types';
 
 const COLORS: Record<Side, string> = { left: '#2a78d6', right: '#eb6834' };
@@ -60,6 +60,11 @@ export function drawChart(chart: Chart): HTMLElement {
   const title = document.createElement('figcaption');
   title.textContent = chart.title;
   figure.append(title);
+  if (chart.kind === 'ranges') {
+    figure.classList.add('wide');
+    figure.append(...drawRanges(chart));
+    return figure;
+  }
 
   const shown = chart.kind === 'bars' ? chart.series.filter((s) => s.values.some(Number.isFinite)) : chart.series.filter((s) => s.points.some(([, y]) => Number.isFinite(y)));
   if (!shown.length) {
@@ -100,7 +105,7 @@ export function drawChart(chart: Chart): HTMLElement {
 }
 
 /** Fill the hover box and put it beside the pointer, inside the chart. */
-function showTip(tip: HTMLElement, picture: SVGElement, atX: number, heading: string, lines: { value: string; name: string; side?: Side }[]): void {
+function showTip(tip: HTMLElement, picture: SVGElement, atX: number, heading: string, lines: { value: string; name: string; side?: Side }[], width = WIDTH, atY = 0): void {
   const head = document.createElement('div');
   head.textContent = heading;
   tip.replaceChildren(
@@ -117,9 +122,9 @@ function showTip(tip: HTMLElement, picture: SVGElement, atX: number, heading: st
   );
   tip.hidden = false;
   const box = picture.getBoundingClientRect();
-  const x = (atX / WIDTH) * box.width;
+  const x = (atX / width) * box.width;
   tip.style.left = `${x > box.width / 2 ? x - tip.offsetWidth - 10 : x + 10}px`;
-  tip.style.top = `${(picture as Element as HTMLElement).getBoundingClientRect().top - tip.parentElement!.getBoundingClientRect().top + 8}px`;
+  tip.style.top = `${(picture as Element as HTMLElement).getBoundingClientRect().top - tip.parentElement!.getBoundingClientRect().top + 8 + (atY / width) * box.width}px`;
 }
 
 // ----- Shared parts ---------------------------------------------------------------------
@@ -300,4 +305,88 @@ function drawBars(picture: SVGElement, chart: BarChart, tip: HTMLElement): void 
   picture.append(svg('line', { x1: LEFT, x2: WIDTH - RIGHT, y1: base, y2: base, stroke: AXIS }));
   drawLimits(picture, chart.limits ?? [], toY);
   picture.append(...figures);
+}
+
+// ----- Results beside normal ranges ---------------------------------------------------------
+
+const R = { width: 940, top: 26, row: 42, from: 236, to: 690, normal: 795, left: 865, right: 935 };
+const NORMAL = '#c9d3c4';
+const UNSURE = '#eef1ec';
+
+/** The normal range fills the middle third of every row; one range width of room on either side. */
+function drawRanges(chart: RangeChart): Element[] {
+  const legend = document.createElement('div');
+  legend.className = 'chart-legend';
+  const keys: [name: string, color: string, className: string][] = [
+    ['left hand', COLORS.left, 'dot'],
+    ['right hand', COLORS.right, 'dot'],
+    ['normal range', NORMAL, 'bars'],
+    ['camera error: unclear', UNSURE, 'bars outlined'],
+  ];
+  for (const [name, color, className] of keys) {
+    const key = document.createElement('span');
+    const swatch = document.createElement('i');
+    swatch.style.background = color;
+    swatch.className = className;
+    key.append(swatch, name);
+    legend.append(key);
+  }
+
+  const height = R.top + chart.rows.length * R.row + 4;
+  const picture = svg('svg', { viewBox: `0 0 ${R.width} ${height}`, role: 'img', 'aria-label': chart.title });
+  const tip = document.createElement('div');
+  tip.className = 'chart-tip';
+  tip.hidden = true;
+  const third = (R.to - R.from) / 3;
+  const small = { 'font-size': 11 };
+  picture.append(
+    label(R.from, 14, '\u2190 less', small),
+    label(R.from + 1.5 * third, 14, 'normal range', { ...small, 'text-anchor': 'middle' }),
+    label(R.to, 14, 'more \u2192', { ...small, 'text-anchor': 'end' }),
+    label(R.normal, 14, 'Normal', { ...small, 'text-anchor': 'end' }),
+    label(R.left, 14, 'Left', { ...small, 'text-anchor': 'end' }),
+    label(R.right, 14, 'Right', { ...small, 'text-anchor': 'end' }),
+  );
+
+  chart.rows.forEach((row, k) => {
+    const y = R.top + k * R.row;
+    const middle = y + R.row / 2;
+    const write = (value: number) => `${value.toFixed(row.decimals)}${row.unit}`;
+    const toX = (value: number) => R.from + third * (1 + (value - row.low) / (row.high - row.low));
+    const inside = (x: number) => Math.max(R.from, Math.min(R.to, x));
+    picture.append(svg('line', { x1: 0, x2: R.width, y1: y, y2: y, stroke: GRID }));
+    picture.append(label(0, middle - 2, row.label, { fill: '#1c1c1a', 'font-size': 13.5 }), label(0, middle + 13, row.detail, small));
+
+    // Nothing here can be below zero, so the pale band stops there.
+    const pale = [inside(toX(Math.max(0, row.low - row.margin))), inside(toX(row.high + row.margin))];
+    picture.append(svg('rect', { x: pale[0], y: middle - 13, width: pale[1] - pale[0], height: 26, fill: UNSURE, stroke: '#cfd6cb', 'stroke-width': 1 }));
+    picture.append(svg('rect', { x: R.from + third, y: middle - 13, width: third, height: 26, fill: NORMAL }));
+    picture.append(label(R.normal, middle + 4.5, `${row.low.toFixed(row.decimals)} to ${write(row.high)}`, { 'text-anchor': 'end', 'font-size': 12.5 }));
+
+    // Left hand above the middle, right hand below it, so that equal values do not hide each other.
+    for (const { side, value } of row.values) {
+      const x = toX(value);
+      const cy = middle + (side === 'left' ? -6.5 : 6.5);
+      const look = { fill: COLORS[side], stroke: PAPER, 'stroke-width': 1.5 };
+      if (x < R.from || x > R.to) {
+        // Too far out to draw to scale: an arrow at the edge.
+        const [edge, tipX] = x < R.from ? [R.from + 11, R.from] : [R.to - 11, R.to];
+        picture.append(svg('path', { d: `M${edge} ${cy - 6}L${tipX} ${cy}L${edge} ${cy + 6}Z`, ...look }));
+      } else picture.append(svg('circle', { cx: x, cy, r: 5.5, ...look }));
+      picture.append(label(side === 'left' ? R.left : R.right, middle + 4.5, write(value), { 'text-anchor': 'end', fill: '#1c1c1a', 'font-size': 13.5 }));
+    }
+    for (const side of ['left', 'right'] as const) {
+      if (!row.values.some((v) => v.side === side)) picture.append(label(side === 'left' ? R.left : R.right, middle + 4.5, '-', { 'text-anchor': 'end' }));
+    }
+
+    const target = svg('rect', { x: 0, y, width: R.width, height: R.row, fill: 'transparent' });
+    target.addEventListener('pointermove', (event) => {
+      const box = picture.getBoundingClientRect();
+      const lines = row.values.map(({ side, value }) => ({ value: write(value), name: `${side} hand`, side }));
+      showTip(tip, picture, ((event.clientX - box.left) / box.width) * R.width, `${row.label}: normal ${write(row.low)} to ${write(row.high)}`, lines, R.width, y + R.row);
+    });
+    target.addEventListener('pointerleave', () => (tip.hidden = true));
+    picture.append(target);
+  });
+  return [legend, picture, tip];
 }

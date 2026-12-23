@@ -77,7 +77,7 @@ function make(session: Session): Report {
     });
     blocks.push({
       kind: 'charts',
-      charts: [{ kind: 'bars', title: 'Independence per finger', yLabel: '0 to 1', groups: [...LONG_FINGERS], max: 1, decimals: 2, series: SIDES.map((hand) => ({ name: `${hand} hand`, side: hand, values: LONG_FINGERS.map((f) => score(hand, f)) })) }],
+      charts: [{ kind: 'bars', headline: true, title: 'Independence per finger', yLabel: '0 to 1', groups: [...LONG_FINGERS], max: 1, decimals: 2, series: SIDES.map((hand) => ({ name: `${hand} hand`, side: hand, values: LONG_FINGERS.map((f) => score(hand, f)) })) }],
     });
     for (const hand of SIDES) {
       if (!results[hand]) continue;

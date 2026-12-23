@@ -119,7 +119,7 @@ function make(session: Session): Report {
       kind: 'table',
       columns: ['', 'Left', 'Right'],
       rows: ROWS.map(([key, label, decimals, unit]) => [label, ...SIDES.map((hand) => show(results[hand]?.numbers[key] ?? NaN, decimals, unit))]),
-      note: 'For orientation: healthy adults usually tap about 4 to 6 times a second, with a steady size. Very fast tapping (above about 6 per second) can lose taps, because the camera takes only 30 pictures a second.',
+      note: 'For orientation: in a study of 83 healthy adults, tapping fast and wide like this gave about 3 taps a second, and most people were between 1 and 5 (Kwon 2022). Very fast tapping (above about 6 per second) can lose taps, because the camera takes only 30 pictures a second.',
     });
     blocks.push({
       kind: 'charts',
@@ -136,6 +136,7 @@ function make(session: Session): Report {
         },
         {
           kind: 'lines',
+          headline: true,
           title: 'Size of each tap',
           xLabel: 'time (s)',
           yLabel: 'palm lengths',

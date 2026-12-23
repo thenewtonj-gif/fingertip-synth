@@ -10,11 +10,12 @@ guide. The first visit downloads about 25 MB.
 
 The app also has five hand tests (range of motion, finger tapping, rhythm,
 finger independence, steadiness while playing). It writes a report after each
-one, and shows a person's tests over time. They are estimates from an ordinary
+one, shows a person's tests over time, and puts all five on one page beside
+normal ranges from published studies (**Reports**, then **Big picture**). They are estimates from an ordinary
 webcam, for fun and for comparing. **They are not a diagnosis, and this is not
 a medical device.**
 
-This is web version **i1.00**. The full guide to playing, settings and code is
+This is web version **i1.01**. The full guide to playing, settings and code is
 [docs/MANUAL.md](docs/MANUAL.md).
 
 ## Privacy
@@ -62,6 +63,8 @@ Each folder in `src/` is one module. They only share the data shapes in
 | a hand test | `src/measure/` |
 | a report | `src/report/tests/`, then list it in `src/report/index.ts` |
 | the tests over time | `src/report/history.ts` |
+| the big picture page | `src/report/overview.ts` |
+| the normal ranges and their sources | `src/report/norms.ts` |
 | where recordings are kept | `src/recorder/library.ts` |
 | charts and the report window | `src/ui/charts.ts`, `src/ui/report-window.ts` |
 | the start page and help texts | `index.html` |

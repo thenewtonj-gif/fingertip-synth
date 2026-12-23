@@ -132,7 +132,7 @@ function make(session: Session): Report {
     blocks.push({
       kind: 'charts',
       charts: [
-        { kind: 'bars', title: 'Total motion of each finger (fist minus open)', yLabel: 'degrees', groups: [...LONG_FINGERS], decimals: 0, limits: [{ y: TYPICAL.total, label: `typical, ${TYPICAL.total}` }], series: handSeries((hand) => LONG_FINGERS.map((f) => get(hand, 'fist', `${f}_total`, 'arc'))) },
+        { kind: 'bars', headline: true, title: 'Total motion of each finger (fist minus open)', yLabel: 'degrees', groups: [...LONG_FINGERS], decimals: 0, limits: [{ y: TYPICAL.total, label: `typical, ${TYPICAL.total}` }], series: handSeries((hand) => LONG_FINGERS.map((f) => get(hand, 'fist', `${f}_total`, 'arc'))) },
         { kind: 'bars', title: 'Widest spread', yLabel: 'degrees', groups: ['index-middle', 'middle-ring', 'ring-pinky', 'index-pinky', 'thumb'], decimals: 0, series: handSeries((hand) => [...SPREAD_PAIRS.map((p) => `spread_${PAIR_NAMES[p]}`), 'thumb_abduction'].map((m) => get(hand, 'spread', m, 'most'))) },
         { kind: 'bars', title: 'Thumb to each fingertip, closest (lower is better)', yLabel: 'palm lengths', groups: [...LONG_FINGERS], decimals: 2, limits: [{ y: TOUCH_REACH, label: `touching below ${TOUCH_REACH}` }], series: handSeries((hand) => LONG_FINGERS.map((f) => get(hand, 'thumb', `reach_${f}`, 'closest'))) },
         { kind: 'lines', title: 'Average finger bend during the test', xLabel: 'time (s)', yLabel: 'degrees', decimals: 0, bands: [...windows].flatMap(([task, spans]) => spans.map(([from, to]) => ({ from, to, label: taskNames[task] ?? task }))), series: SIDES.map((hand) => ({ name: `${hand} hand`, side: hand, points: bend(hand) })) },

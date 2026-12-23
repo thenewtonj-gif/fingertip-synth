@@ -119,7 +119,7 @@ function make(session: Session): Report {
       kind: 'charts',
       charts: [
         { kind: 'lines', title: 'With the click: timing of each tap (below 0 = early)', xLabel: 'time (s)', yLabel: 'ms', decimals: 0, leastSpan: 100, ticks: beats, limits: [{ y: 0, label: 'on the click, 0' }], series: [{ name: `${hand} hand`, side: hand, style: 'both', points: timing }] },
-        { kind: 'lines', title: 'On your own: time between taps', xLabel: 'time (s)', yLabel: 'ms', decimals: 0, leastSpan: 100, limits: [{ y: period * 1000, label: `metronome, ${show(period * 1000, 0)} ms` }], series: [{ name: `${hand} hand`, side: hand, style: 'both', points: gaps.map(([t, gap]): [number, number] => [t, gap * 1000]) }] },
+        { kind: 'lines', headline: true, title: 'On your own: time between taps', xLabel: 'time (s)', yLabel: 'ms', decimals: 0, leastSpan: 100, limits: [{ y: period * 1000, label: `metronome, ${show(period * 1000, 0)} ms` }], series: [{ name: `${hand} hand`, side: hand, style: 'both', points: gaps.map(([t, gap]): [number, number] => [t, gap * 1000]) }] },
       ],
     });
   }

@@ -67,7 +67,31 @@ export type BarChart = {
   decimals: number;
 };
 
-export type Chart = LineChart | BarChart;
+/**
+ * Results beside a published normal range. Every row has its own scale, drawn
+ * so that all the normal ranges line up: one look shows what is inside.
+ */
+export type RangeChart = {
+  kind: 'ranges';
+  title: string;
+  rows: {
+    label: string;
+    /** A second, smaller line: which test. */
+    detail: string;
+    unit: string;
+    decimals: number;
+    low: number;
+    high: number;
+    /** How far outside the range the camera's own error could put a normal hand. */
+    margin: number;
+    values: { side: Side; value: number }[];
+  }[];
+};
+
+export type Chart = (LineChart | BarChart | RangeChart) & {
+  /** The one chart of this report that the big picture page shows. */
+  headline?: boolean;
+};
 
 // ----- Blocks ------------------------------------------------------------------------
 
@@ -87,7 +111,12 @@ export type Table = {
 
 export type Text = { kind: 'text'; title?: string; lines: string[]; /** 'warning' stands out. */ tone?: 'warning' };
 
-export type Block = Text | Table | { kind: 'charts'; charts: Chart[] };
+/** A small panel of the big picture page: one test, its main numbers and one chart, or some sentences. */
+export type Card = { title: string; note?: string; lines?: string[]; columns?: string[]; rows?: string[][]; chart?: Chart };
+
+export type Links = { kind: 'links'; title: string; items: { text: string; url: string; linkText: string }[] };
+
+export type Block = Text | Table | Links | { kind: 'charts'; charts: Chart[] } | { kind: 'cards'; cards: Card[] };
 
 /** One number of the results file. `statistic` and `frames` are only used by the range of motion report. */
 export type ResultRow = { hand: string; task: string; measure: string; value: number; unit: string; statistic?: string; frames?: number };

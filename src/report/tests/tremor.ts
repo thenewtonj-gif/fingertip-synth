@@ -187,6 +187,7 @@ function make(session: Session): Report {
       charts: [
         {
           kind: 'lines',
+          headline: true,
           title: 'Size of the shake over time',
           xLabel: 'time (s)',
           yLabel: 'mm',
