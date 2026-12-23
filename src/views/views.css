@@ -26,6 +26,8 @@ body {
   flex: 1;
   height: auto;
   min-height: 0;
+  overflow: hidden;
+  overflow: clip; /* nothing may scroll it, see body in style.css */
 }
 
 .view-bar {
@@ -1070,6 +1072,9 @@ body.settings-open:not([data-view='standard']) .panel {
   .view-bar {
     flex-wrap: wrap;
   }
+  #app {
+    overflow: visible;
+  }
   body:not([data-view='standard']) #app {
     display: flex;
     flex-direction: column;
@@ -1100,6 +1105,8 @@ body.settings-open:not([data-view='standard']) .panel {
     display: none !important;
   }
   body {
+    position: static;
+    overflow: visible;
     display: block;
     background: #fff;
   }
