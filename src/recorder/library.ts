@@ -184,15 +184,23 @@ export function pairFiles<T extends { name: string }>(files: T[]): { pairs: { na
 
 export type Person = { /** What to show: the ID, the name, or '' for neither. */ label: string; kind: 'id' | 'name' | 'none'; recordings: StoredRecording[] };
 
+/** The person with this ID, or (without an ID) this name. (i1.02) */
+export function personWith(recordings: StoredRecording[], id: string, name: string): Person | undefined {
+  const kind = id ? 'id' : name ? 'name' : 'none';
+  return peopleIn(recordings).find((p) => p.kind === kind && plainName(p.label) === plainName(id || name));
+}
+
+/** Names are compared without spaces and capitals. */
+const plainName = (text: string) => text.replace(/\s+/g, '').toLowerCase();
+
 /** Recordings grouped by patient ID, then by name for those without an ID (capitals and spaces do not matter). */
 export function peopleIn(recordings: StoredRecording[]): Person[] {
   const people = new Map<string, Person>();
-  const plain = (text: string) => text.replace(/\s+/g, '').toLowerCase();
   for (const recording of recordings) {
     const patient = (recording.meta.session?.patientId ?? '').trim();
     const name = (recording.meta.session?.name ?? '').trim();
     const kind = patient ? 'id' : name ? 'name' : 'none';
-    const key = `${kind} ${plain(patient || name)}`;
+    const key = `${kind} ${plainName(patient || name)}`;
     if (!people.has(key)) people.set(key, { label: patient || name, kind, recordings: [] });
     people.get(key)!.recordings.push(recording);
   }

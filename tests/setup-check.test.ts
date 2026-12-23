@@ -33,6 +33,12 @@ describe('judging the setup', () => {
     expect(overallStatus(results)).toBe('good');
   });
 
+  it('needs only the hand a test is about (i1.02)', () => {
+    const rightOnly = samples(100).map((x) => ({ ...x, hands: { right: x.hands.right } }));
+    expect(find(judgeSetup(rightOnly, S), 'hands').status).toBe('poor');
+    expect(find(judgeSetup(rightOnly, S, ['right']), 'hands')).toMatchObject({ status: 'good', label: 'Right hand' });
+    expect(find(judgeSetup(rightOnly, S, []), 'hands').status).toBe('good');
+  });
   it('flags a dark room, and says to add light in front', () => {
     const dark = find(judgeSetup(samples(100, { brightness: 30 }), S), 'light');
     expect(dark.status).toBe('poor');

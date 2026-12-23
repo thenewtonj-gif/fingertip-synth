@@ -27,9 +27,100 @@
     <meta name="description" content="An instrument you play with your fingertips in front of a webcam. Runs in your browser; the camera picture never leaves your computer." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/views/views.css" />
   </head>
-  <body>
+  <body data-view="standard">
+    <!-- =====================================================================
+         THE BAR AT THE TOP (i1.02): the same in every view.
+         Buttons with data-view-button change the view (src/views/view-switch.ts).
+         ===================================================================== -->
+    <header id="view-bar" class="view-bar">
+      <b class="brand">Fingertip Synth</b>
+      <div class="view-buttons" role="group" aria-label="View">
+          <button data-view-button="standard" title="Everything in one panel">Standard</button>
+          <button data-view-button="musician" title="Big chord names, sounds, beat and loops">Musician</button>
+          <button data-view-button="medical" title="The five hand tests, step by step">Medical</button>
+          <button data-view-button="larp" title="All the data at once, for showing off">Larp</button>
+      </div>
+      <div class="view-tools">
+        <button id="settings-button" aria-expanded="false" aria-controls="panel" title="Open the control panel">Settings</button>
+        <button id="hide-menus-button" title="Hide all menus, for filming (H)">Hide menus</button>
+        <button id="full-screen-button" title="Fill the whole screen (F)">Full screen</button>
+      </div>
+    </header>
+
     <div id="app">
+      <!-- ===================================================================
+           MEDICAL VIEW, top and left (src/views/medical.ts).
+           data-borrow="x": the control with the id x moves here while the view is open.
+           =================================================================== -->
+      <section class="medical-top in-medical" aria-label="Who is tested">
+        <div data-borrow="patient-id"></div>
+        <div data-borrow="session-name"></div>
+        <dl>
+          <div><dt>Date</dt><dd id="medical-date"></dd></div>
+          <div><dt>Hand</dt><dd id="medical-hand">Camera is off</dd></div>
+        </dl>
+        <div class="medical-camera">
+          <ul id="medical-quality" aria-label="Camera check"></ul>
+          <p id="medical-advice">Press Start to switch the camera on.</p>
+        </div>
+      </section>
+      <section class="medical-side in-medical" aria-label="Tests">
+        <h2>Tests</h2>
+        <p id="medical-who-hint" class="medical-hint">Type a patient ID first, so that each person's results stay together.</p>
+        <ol class="medical-tests">
+            <li data-test="rom">
+              <span class="mark" aria-hidden="true"></span>
+              <div><b>Range of motion</b><small>About 1 min, both hands</small><small class="when"></small></div>
+              
+              <span class="actions"><button class="start-test">Start</button><button class="see-report" hidden>Report</button></span>
+            </li>
+            <li data-test="tapping">
+              <span class="mark" aria-hidden="true"></span>
+              <div><b>Finger tapping</b><small>15 s each hand</small><small class="when"></small></div>
+              
+              <span class="actions"><button class="start-test">Start</button><button class="see-report" hidden>Report</button></span>
+            </li>
+            <li data-test="rhythm">
+              <span class="mark" aria-hidden="true"></span>
+              <div><b>Rhythm</b><small>Tap with a click, then alone</small><small class="when"></small></div>
+              <span data-borrow="tempo-select" data-bare></span>
+              <span class="actions"><button class="start-test">Start</button><button class="see-report" hidden>Report</button></span>
+            </li>
+            <li data-test="independence">
+              <span class="mark" aria-hidden="true"></span>
+              <div><b>Finger independence</b><small>About 45 s, both hands</small><small class="when"></small></div>
+              
+              <span class="actions"><button class="start-test">Start</button><button class="see-report" hidden>Report</button></span>
+            </li>
+            <li data-test="tremor">
+              <span class="mark" aria-hidden="true"></span>
+              <div><b>Steadiness while playing</b><small>Sound is on for this one</small><small class="when"></small></div>
+              <span data-borrow="tremor-minutes"></span>
+              <span class="actions"><button class="start-test">Start</button><button class="see-report" hidden>Report</button></span>
+            </li>
+        </ol>
+        <h2>Results</h2>
+        <div class="medical-results">
+          <button id="medical-big-picture" disabled title="All five tests on one page, beside normal ranges">Big picture</button>
+          <button id="medical-history" disabled title="Needs tests from two or more days">Over time</button>
+          <button id="medical-all">All reports</button>
+        </div>
+        <p class="medical-hint">Every report has a "Print or save as PDF" button.</p>
+        <div data-borrow="session-notes"></div>
+        <p class="medical-hint">Notes are saved with the next recording.</p>
+      </section>
+
+      <!-- ===================================================================
+           LARP VIEW, around the picture (src/views/larp.ts)
+           =================================================================== -->
+      <section class="larp-left in-larp" aria-label="Movement">
+        <figure><figcaption>Finger speed, left <span id="larp-top-left"></span></figcaption><canvas id="larp-speed-left"></canvas></figure>
+        <figure><figcaption>Finger speed, right <span id="larp-top-right"></span></figcaption><canvas id="larp-speed-right"></canvas></figure>
+        <figure class="tall"><figcaption>Fingertip pairs <span>cm</span></figcaption><canvas id="larp-pairs"></canvas></figure>
+      </section>
+
       <!-- ===================================================================
            LEFT: THE STAGE (camera picture with drawings on top)
            =================================================================== -->
@@ -63,11 +154,44 @@
              light up. Drawn by src/visuals/piano-strip.ts. -->
         <canvas id="piano" class="piano" hidden></canvas>
 
+        <!-- MUSICIAN VIEW, beside the picture (src/views/musician.ts) -->
+        <div class="musician-now in-musician">
+          <p id="now-chord" class="resting">&ndash;</p>
+          <p id="now-notes"></p>
+          <p id="now-melody"></p>
+        </div>
+        <div class="musician-state in-musician">
+          <p class="now-key"><span id="now-key"></span> <small id="now-scale"></small></p>
+          <p id="now-other"></p>
+          <div data-borrow="beat-hud"></div>
+          <div id="loop-layers" role="img" hidden></div>
+          <div data-borrow="control-badges"></div>
+        </div>
+
+        <!-- MEDICAL VIEW, the instructions above the picture -->
+        <div id="medical-card" class="medical-card in-medical" data-phase="idle">
+          <div class="medical-words" aria-live="polite">
+            <p id="medical-step"></p>
+            <h1 id="medical-title">Ready when you are</h1>
+            <p id="medical-instruction"></p>
+          </div>
+          <div id="medical-lamp" hidden></div>
+          <div id="medical-ready" hidden><span data-borrow="ready-button"></span><small>or press Space</small></div>
+          <div id="medical-countdown"></div>
+          <pre id="medical-lines"></pre>
+        </div>
+
         <!-- Shown before the instrument has been started. -->
         <div id="start-screen" class="cover">
           <h1>Fingertip Synth</h1>
           <p id="app-version" class="status"></p>
           <p>An instrument you play with your fingertips in front of the camera.</p>
+          <div class="view-cards" role="group" aria-label="Choose a view">
+            <button data-view-button="standard"><b>Standard</b><span>Everything in one panel</span></button>
+            <button data-view-button="musician"><b>Musician</b><span>Big chord names, sounds, beat and loops</span></button>
+            <button data-view-button="medical"><b>Medical</b><span>The five hand tests, step by step</span></button>
+            <button data-view-button="larp"><b>Larp</b><span>All the data at once, for showing off</span></button>
+          </div>
           <button id="start-button" class="big-button">Start</button>
           <p id="start-status" class="status">Your browser will ask to use the camera. Say yes. The first visit downloads about 25 MB, so it can take a minute.</p>
           <ul class="start-notes">
@@ -87,12 +211,70 @@
         <div id="error-box" class="error-box" hidden></div>
       </section>
 
+      <!-- LARP VIEW, right and below -->
+      <section class="larp-right in-larp" aria-label="Hand and sound">
+        <figure class="tall"><figcaption>3D hand <span>turning</span></figcaption><canvas id="larp-hand"></canvas></figure>
+        <figure><figcaption>Sound wave <span id="larp-wave-note"></span></figcaption><canvas id="larp-wave"></canvas></figure>
+        <figure><figcaption>Spectrum <span id="larp-spectrum-note"></span></figcaption><canvas id="larp-spectrum"></canvas></figure>
+      </section>
+      <section class="larp-bottom in-larp" aria-label="Raw data">
+        <figure><figcaption>Raw tracker data <span>frame, seconds, point, picture x y z, millimetres x y z</span></figcaption><pre id="larp-feed"></pre></figure>
+        <figure><figcaption>Status</figcaption><pre id="larp-status"></pre></figure>
+      </section>
+
+      <!-- MEDICAL VIEW, right and below -->
+      <section class="medical-angles in-medical" aria-label="Joint angles">
+        <h2>Joint angles</h2>
+        <p class="medical-hint">0&deg; is straight. Bending is positive.</p>
+            <table id="angles-left" class="absent">
+              <caption>Left hand</caption>
+              <thead><tr><th></th><th>Base</th><th>Middle</th><th>Tip</th><th>Total</th></tr></thead>
+              <tbody>
+                <tr><th>Index</th><td></td><td></td><td></td><td></td></tr><tr><th>Middle</th><td></td><td></td><td></td><td></td></tr><tr><th>Ring</th><td></td><td></td><td></td><td></td></tr><tr><th>Pinky</th><td></td><td></td><td></td><td></td></tr>
+                <tr><th>Thumb</th><td></td><td></td></tr>
+                <tr><th colspan="4">Index to pinky spread</th><td></td></tr>
+              </tbody>
+            </table>
+            <table id="angles-right" class="absent">
+              <caption>Right hand</caption>
+              <thead><tr><th></th><th>Base</th><th>Middle</th><th>Tip</th><th>Total</th></tr></thead>
+              <tbody>
+                <tr><th>Index</th><td></td><td></td><td></td><td></td></tr><tr><th>Middle</th><td></td><td></td><td></td><td></td></tr><tr><th>Ring</th><td></td><td></td><td></td><td></td></tr><tr><th>Pinky</th><td></td><td></td><td></td><td></td></tr>
+                <tr><th>Thumb</th><td></td><td></td></tr>
+                <tr><th colspan="4">Index to pinky spread</th><td></td></tr>
+              </tbody>
+            </table>
+      </section>
+      <p class="medical-foot in-medical"><b>Not a diagnosis, not a medical device.</b> These are estimates from an ordinary webcam.</p>
+
+      <!-- MUSICIAN VIEW, the row of controls at the bottom -->
+      <section class="musician-dock in-musician" aria-label="Controls">
+        <div><div data-borrow="mapping-select"></div><div data-borrow="sound-select"></div></div>
+        <div class="narrow"><div data-borrow="key-select"></div><div data-borrow="scale-select"></div></div>
+        <div class="narrow"><div data-borrow="spelling-select"></div><div data-borrow="volume-input"></div></div>
+        <div class="slim">
+          <span data-borrow="drone-button"></span>
+          <span data-borrow="clear-drones-button"></span>
+          <div data-borrow="drone-status"></div>
+        </div>
+        <div>
+          <div class="pair"><div data-borrow="beat-select"></div><span data-borrow="drums-button"></span></div>
+          <div class="pair"><div data-borrow="bpm-input"></div><div data-borrow="bars-select"></div></div>
+        </div>
+        <div>
+          <div class="pair"><span data-borrow="loop-record-button"></span><span data-borrow="loop-play-button"></span></div>
+          <div class="pair"><span data-borrow="loop-undo-button"></span><span data-borrow="loop-clear-button"></span></div>
+        </div>
+      </section>
+
       <!-- ===================================================================
            RIGHT: THE CONTROL PANEL
+           data-panel-in = the views that show this section (in the Standard
+           view all are shown; in the others behind the Settings button)
            =================================================================== -->
       <aside id="panel" class="panel">
         <!-- ----- How the instrument is played ----- -->
-        <section>
+        <section data-panel-in="musician larp">
           <h2>Play</h2>
           <label>Way of playing <select id="mapping-select"></select></label>
           <ul id="how-to-play" class="hint-list"></ul>
@@ -120,7 +302,7 @@
         </section>
 
         <!-- ----- Drums to play along with, and the looper (v0.10) ----- -->
-        <section>
+        <section data-panel-in="larp">
           <h2>Beat and loops</h2>
           <label>Beat <select id="beat-select"></select></label>
           <label
@@ -145,12 +327,14 @@
         </section>
 
         <!-- ----- Which notes are on the keyboard ----- -->
-        <section>
+        <section data-panel-in="musician larp">
           <h2>Notes</h2>
           <div class="row">
             <label>Key <select id="key-select"></select></label>
             <label>Scale <select id="scale-select"></select></label>
           </div>
+          <!-- C# or Db? (i1.02) -->
+          <label>Note names <select id="spelling-select"></select></label>
           <label>Keyboard <select id="layout-select"></select></label>
           <label
             >Columns (notes or chords across): <output id="columns-value">15</output>
@@ -167,7 +351,7 @@
         </section>
 
         <!-- ----- What it sounds like ----- -->
-        <section>
+        <section data-panel-in="musician larp">
           <h2>Sound</h2>
           <label>Sound <select id="sound-select"></select></label>
           <p id="sound-description" class="hint"></p>
@@ -193,7 +377,7 @@
         </section>
 
         <!-- ----- Live readout of the controls ----- -->
-        <section>
+        <section data-panel-in="">
           <h2>Controls right now</h2>
           <div class="readouts">
             <span>Loudness</span>
@@ -203,7 +387,7 @@
             <span>Room</span>
             <div class="meter"><div id="meter-reverb" class="meter-fill"></div></div>
           </div>
-          <div class="badges">
+          <div id="control-badges" class="badges">
             <span id="badge-sustain" class="badge">Sustain</span>
             <span id="badge-sharp" class="badge">Sharp</span>
             <span id="badge-flat" class="badge">Flat</span>
@@ -211,7 +395,7 @@
         </section>
 
         <!-- ----- What is drawn, and tracking helpers ----- -->
-        <section>
+        <section data-panel-in="musician medical larp">
           <h2>View</h2>
           <label class="check"><input id="toggle-grid" type="checkbox" /> Keyboard</label>
           <label class="check"><input id="toggle-skeleton" type="checkbox" /> Hand skeleton</label>
@@ -223,7 +407,7 @@
         </section>
 
         <!-- ----- Setup check (v0.8): light, frame rate, hands ----- -->
-        <section>
+        <section data-panel-in="musician medical larp">
           <h2>Setup check</h2>
           <div class="row">
             <button id="setup-button" disabled title="A 5-second check of the light, frame rate and hands (C)">Check setup</button>
@@ -233,7 +417,7 @@
         </section>
 
         <!-- ----- Whose hands? (v0.11) ----- -->
-        <section>
+        <section data-panel-in="">
           <h2>Who</h2>
           <label>Patient ID <input id="patient-id" type="text" maxlength="30" autocomplete="off" spellcheck="false" list="patient-list" placeholder="For example P001" /></label>
           <datalist id="patient-list"></datalist>
@@ -243,7 +427,7 @@
         </section>
 
         <!-- ----- Guided measurement tests (v0.6, more in v0.9) ----- -->
-        <section>
+        <section data-panel-in="">
           <h2>Measure</h2>
           <label>Test
             <select id="test-select" title="Which guided test the Start test button runs">
@@ -282,7 +466,7 @@
         </section>
 
         <!-- ----- Reports and history (i1.00) ----- -->
-        <section>
+        <section data-panel-in="medical">
           <h2>Reports</h2>
           <div class="row">
             <button id="reports-button" title="All recordings on this computer, their reports, and tests over time (O)">Open reports</button>
@@ -292,7 +476,7 @@
         </section>
 
         <!-- ----- Saving raw data for analysis ----- -->
-        <section>
+        <section data-panel-in="musician larp">
           <h2>Record</h2>
           <div class="row">
             <button id="record-button" disabled>Start recording</button>
@@ -304,7 +488,7 @@
         </section>
 
         <!-- ----- Keyboard shortcuts ----- -->
-        <section>
+        <section data-panel-in="musician medical larp">
           <h2>Keyboard shortcuts</h2>
           <p class="hint">
             <b>R</b> record on/off &nbsp; <b>M</b> marker &nbsp; <b>K</b> next key<br />
@@ -314,6 +498,7 @@
             <b>B</b> beat on/off &nbsp; <b>L</b> record loop / add layer<br />
             <b>S</b> stop/play loop &nbsp; <b>U</b> undo layer<br />
             <b>C</b> check setup (light, frame rate, hands)<br />
+            <b>V</b> next view &nbsp; <b>F</b> full screen &nbsp; <b>H</b> hide menus<br />
             <b>Esc</b> stop all sound (loops are kept)
           </p>
           <div class="row">
@@ -323,6 +508,9 @@
         </section>
       </aside>
     </div>
+
+    <!-- Short messages at the bottom of the screen (src/views/view-switch.ts). -->
+    <p id="toast" class="toast" role="status" hidden></p>
 
     <!-- =====================================================================
          WINDOWS THAT OPEN ON TOP (i1.00)
@@ -344,6 +532,15 @@
           <li>Press the number keys <b>1</b> to <b>6</b> to try the other ways. <b>5</b> adds a theremin to your other hand, and <b>6</b> makes both hands theremins.</li>
           <li>Pick another <b>Sound</b>, or press <b>B</b> for a drum beat. <b>Esc</b> stops all sound.</li>
         </ol>
+        <h2>The four views</h2>
+        <p>The buttons at the top, or the <b>V</b> key, change the screen and nothing else: the same instrument, sounds and recordings.</p>
+        <ul>
+          <li><b>Standard</b> has every control in one panel.</li>
+          <li><b>Musician</b> shows the chord in large type, the piano keys, the beat and the loops.</li>
+          <li><b>Medical</b> has the five hand tests as a checklist, with live joint angles. Your hands make no sound there, except in the steadiness test.</li>
+          <li><b>Larp</b> shows all the data at once. Every number is real. Press <b>F</b> for full screen and <b>H</b> to hide the menus for filming.</li>
+        </ul>
+        <p><b>Settings</b> at the top opens the other controls in every view. One piano key can have two names: <b>Note names</b> chooses C#, Db or both.</p>
         <h2>The hand tests</h2>
         <p>Under <b>Measure</b> are short tests: how far your fingers move, how fast and evenly you tap, how well you keep a beat, and how steady your hands are. Pick one and press <b>Start test</b>. The instructions appear on the picture and the report opens at the end.</p>
         <p>To follow somebody over time, type the same <b>Patient ID</b> (any short code) every time. <b>Reports</b> then compares the days. <b>Big picture</b> there shows all tests on one page, beside normal ranges from published studies.</p>

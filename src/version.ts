@@ -6,4 +6,4 @@
 //  (package.json has a version too, but npm only allows numbers like 1.0.0.)
 // =============================================================================
 
-export const APP_VERSION = 'i1.01';
+export const APP_VERSION = 'i1.02';

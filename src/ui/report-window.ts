@@ -81,6 +81,11 @@ export class ReportWindow {
     this.downloadGapMs = downloadGapMs;
   }
 
+  /** Call this whenever the window closes. (i1.02) */
+  onClose(action: () => void): void {
+    this.dialog.addEventListener('close', action);
+  }
+
   get isOpen(): boolean {
     return this.dialog.open;
   }
@@ -238,7 +243,7 @@ export class ReportWindow {
   //  One person's tests over time
   // ---------------------------------------------------------------------------
 
-  private async openHistory(person: Person): Promise<void> {
+  async openHistory(person: Person): Promise<void> {
     const measured = await this.measureAll(person);
     if (!measured) return;
     const { entries, leftOut } = measured;
@@ -251,7 +256,7 @@ export class ReportWindow {
   //  The big picture: all of one person's tests on one page
   // ---------------------------------------------------------------------------
 
-  private async openOverview(person: Person): Promise<void> {
+  async openOverview(person: Person): Promise<void> {
     const measured = await this.measureAll(person);
     if (!measured) return;
     const { entries, leftOut } = measured;

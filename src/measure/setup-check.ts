@@ -100,8 +100,22 @@ function mean(values: number[]): number {
   return values.length ? values.reduce((a, b) => a + b, 0) / values.length : NaN;
 }
 
-/** Judge the setup from the samples collected during the check. */
-export function judgeSetup(samples: SetupSample[], s: SetupCheckSettings): CheckResult[] {
+/** One frame's sample: what the check needs to know about it. */
+export function sampleSetup(frame: HandFrame, brightness: number | null, trackingMs: number, edgeMargin: number): SetupSample {
+  const hands: SetupSample['hands'] = {};
+  for (const side of SIDES) {
+    const raw = frame.raw[side];
+    if (!raw) continue;
+    hands[side] = { size: frame.features[side]?.size ?? NaN, score: raw.score, atEdge: touchesEdge(raw.landmarks, edgeMargin) };
+  }
+  return { brightness, dt: frame.clock.dt, trackingMs, hands };
+}
+
+/**
+ * Judge the setup from the samples collected during the check.
+ * @param needed  the hands that must be seen: both, or the one a test is about ([] = any one hand)
+ */
+export function judgeSetup(samples: SetupSample[], s: SetupCheckSettings, needed: readonly Side[] = SIDES): CheckResult[] {
   const results: CheckResult[] = [];
 
   // ----- light ------------------------------------------------------------------
@@ -131,10 +145,15 @@ export function judgeSetup(samples: SetupSample[], s: SetupCheckSettings): Check
     results.push({ id: 'frameRate', label: 'Frame rate', status: 'good', value: `${fps.toFixed(0)} fps`, advice: 'Good. (For fast tremor, a 60 fps camera would see even more.)' });
   }
 
-  // ----- both hands -----------------------------------------------------------------
-  const bothShare = samples.length ? samples.filter((x) => x.hands.left && x.hands.right).length / samples.length : 0;
+  // ----- the hands: both, or fewer when a test needs fewer (i1.02) ---------------------
+  const seen = (x: SetupSample) => (needed.length ? needed.every((side) => x.hands[side]) : !!(x.hands.left || x.hands.right));
+  const bothShare = samples.length ? samples.filter(seen).length / samples.length : 0;
   const pct = `${Math.round(bothShare * 100)}% of the time`;
-  if (bothShare < s.handsPoor) {
+  if (needed.length < 2) {
+    const label = needed.length === 0 ? 'Hand' : needed[0] === 'left' ? 'Left hand' : 'Right hand';
+    const status = bothShare < s.handsPoor ? 'poor' : bothShare < s.handsOk ? 'so-so' : 'good';
+    results.push({ id: 'hands', label, status, value: pct, advice: status === 'good' ? `${label} found.` : `${label} not always found. Keep the whole hand in the picture and check the light.` });
+  } else if (bothShare < s.handsPoor) {
     results.push({ id: 'hands', label: 'Both hands', status: 'poor', value: pct, advice: 'Both hands were rarely found. Hold both hands up, palms to the camera, with the whole hand in the picture.' });
   } else if (bothShare < s.handsOk) {
     results.push({ id: 'hands', label: 'Both hands', status: 'so-so', value: pct, advice: 'Hands were sometimes lost. Keep them in the picture and check the light.' });
@@ -228,14 +247,7 @@ export class SetupCheck {
    */
   update(frame: HandFrame, brightness: number | null, trackingMs: number): boolean {
     if (!this.running) return false;
-    const hands: SetupSample['hands'] = {};
-    for (const side of SIDES) {
-      const raw = frame.raw[side];
-      const features = frame.features[side];
-      if (!raw) continue;
-      hands[side] = { size: features?.size ?? NaN, score: raw.score, atEdge: touchesEdge(raw.landmarks, this.settings.edgeMargin) };
-    }
-    this.samples.push({ brightness, dt: frame.clock.dt, trackingMs, hands });
+    this.samples.push(sampleSetup(frame, brightness, trackingMs, this.settings.edgeMargin));
     if (frame.clock.timeMs - this.startMs < this.settings.seconds * 1000) return false;
 
     this.running = false;

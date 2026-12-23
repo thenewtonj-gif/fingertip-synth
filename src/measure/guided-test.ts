@@ -43,6 +43,8 @@ export type TestView = {
   lines: string[];
   /** Hands that are not in the picture right now (only while a task runs). */
   missing: Side[];
+  /** Which hands this step is about ([] = whichever you like). Left out when it has no say. (i1.02) */
+  hands?: readonly Side[];
   /** A small box in the corner instead of the big banner (the tremor recording). */
   compact?: boolean;
   /** Light up the beat lamp this frame (the rhythm test's visual metronome). */
@@ -267,6 +269,7 @@ export abstract class StepTest implements GuidedTest {
       taskCount,
       lines: step.kind === 'task' ? this.liveLines(step.task, timeMs) : [],
       missing: this.missing.filter((side) => this.watchedSides(step.task).includes(side)),
+      hands: this.watchedSides(step.task),
       flash: this.hasBeatLamp ? this.flash(timeMs) : undefined,
       waitingForReady: waiting,
     };

@@ -46,8 +46,8 @@ import type { Layout, LayoutSettings } from './music/layout';
 import { areaForHand, buildLayout } from './music/layout';
 import type { NoteMode } from './music/note-modes';
 import { createNoteMode } from './music/note-modes';
-import type { KeyName, ScaleName } from './music/theory';
-import { KEY_NAMES, SCALE_NAMES, stepKey } from './music/theory';
+import type { KeyName, ScaleName, Spelling } from './music/theory';
+import { KEY_NAMES, SCALE_NAMES, setSpelling, stepKey } from './music/theory';
 import { SustainGate } from './music/sustain-gate';
 import { Theremin } from './music/theremin';
 import type { ThereminSettings, ThereminStyle, ThereminView } from './music/theremin';
@@ -63,7 +63,7 @@ import { SetupCheck } from './measure/setup-check';
 import { Recorder, saveFilesToDownloads } from './recorder/recorder';
 import type { RecordedSession, SessionFacts } from './recorder/recorder';
 import { PatientList } from './recorder/patients';
-import { RecordingLibrary } from './recorder/library';
+import { RecordingLibrary, personWith } from './recorder/library';
 import { LAYOUTS, findLayout } from './settings/layouts';
 import { MAPPINGS, findMapping } from './settings/mappings';
 import { BEATS, findBeat } from './settings/beats';
@@ -92,6 +92,13 @@ import type { VisualSettings } from './visuals/overlay';
 import { Overlay } from './visuals/overlay';
 import { PianoStrip } from './visuals/piano-strip';
 import { APP_VERSION } from './version';
+import type { Moment } from './views/view';
+import { ViewSwitch } from './views/view-switch';
+import { standardView } from './views/standard';
+import { MusicianView } from './views/musician';
+import type { MedicalTest } from './views/medical';
+import { MedicalView } from './views/medical';
+import { LarpView } from './views/larp';
 
 // =============================================================================
 //  A. THE CURRENT CHOICES
@@ -109,6 +116,8 @@ const state = {
   layoutSettings: startingLayoutSettings(firstMapping, firstMapping.startWith.layout),
   key: SETTINGS.startWith.key as KeyName,
   scale: firstMapping.startWith.scale as ScaleName,
+  /** How notes with two names are written: C#, Db or both (i1.02, the "Note names" menu). */
+  spelling: 'key' as Spelling,
   sound: findSound(SETTINGS.startWith.sound) as SoundPreset,
   /** Has the Sound maker changed the current sound since it was picked? (v0.4) */
   soundEdited: false,
@@ -157,6 +166,7 @@ function effectiveLayoutSettings(): LayoutSettings {
   return { ...state.layoutSettings, area: areaForHand(state.layoutSettings.area, state.playingHand, SETTINGS.hands.splitAt) };
 }
 
+setSpelling(state.spelling, state.scale);
 /** The keyboard built from the current layout, key and scale. Rebuilt when any of them changes. */
 let layout: Layout = buildLayout(effectiveLayoutSettings(), state.key, state.scale);
 
@@ -353,7 +363,7 @@ function processFrame(clock: FrameClock): void {
   // ----- 5 MAPPING: gestures become knobs and pedals ----------------------------
   const mapped = mapper.update(frame.features, state.playingHand, clock.timeMs, clock.dt);
   frame.controls = mapped.controls;
-  if (!reportWindow.isOpen) for (const action of mapped.actions) runAction(action); // e.g. "next key"
+  if (!reportWindow.isOpen && viewPlaysMusic()) for (const action of mapped.actions) runAction(action); // e.g. "next key"
   // Controls that no gesture steers in this preset come from the panel's sliders.
   if (!isRouted('brightness')) frame.controls.brightness = state.brightness;
   if (!isRouted('reverb')) frame.controls.reverb = state.room;
@@ -406,7 +416,8 @@ function processFrame(clock: FrameClock): void {
     panel.setSetupCheckRunning(true);
   }
   // Nor while a report is being read (i1.00).
-  if ((testRunning && shownTest?.silencesMusic) || setupCheck.isRunning || reportWindow.isOpen) frame.voices = [];
+  // Nor in a view without music, the Medical one (i1.02).
+  if ((testRunning && shownTest?.silencesMusic) || setupCheck.isRunning || reportWindow.isOpen || !viewPlaysMusic()) frame.voices = [];
 
   // ----- 7 SYNTH: make the sound -------------------------------------------------
   synth.apply(frame.voices, frame.controls);
@@ -415,20 +426,40 @@ function processFrame(clock: FrameClock): void {
   if (band) bandPanel.show(band.view(), bandBlocked());
 
   // ----- 8 VISUALS: draw the picture ----------------------------------------------
+  // The open view (i1.02) may change what is drawn, and add its own.
+  const testView = shownTest?.view(clock.timeMs);
+  const banner = testView ?? setupCheck.view(clock.timeMs);
+  const moment: Moment = {
+    frame,
+    key: state.key,
+    scale: state.scale,
+    band: band?.view() ?? null,
+    framesPerSecond,
+    trackingMs,
+    running: runningTest,
+    banner: banner ? { of: testView ? 'test' : 'setup', view: banner } : null,
+    brightness: pictureBrightness,
+    listen: () => synth?.listen() ?? null,
+  };
+  const view = views.current;
+  const visuals = visualsNow();
+  const instrumentShown = viewPlaysMusic();
   overlay.draw({
     frame,
     layout,
-    roleLabels: roleLabels(),
-    settings: state.visuals,
+    roleLabels: instrumentShown ? roleLabels() : {},
+    settings: visuals,
     zones: isDualTheremin() ? {} : (noteMode.zones?.() ?? {}),
-    playingSides: isDualTheremin() ? [] : playingSides(),
-    theremins: activeTheremins()
+    playingSides: isDualTheremin() || !instrumentShown ? [] : playingSides(),
+    theremins: (instrumentShown ? activeTheremins() : [])
       .map(({ instrument }) => instrument.view())
       .filter((view): view is ThereminView => view !== null),
     hideKeyboard: isDualTheremin(),
-    measurement: shownTest?.view(clock.timeMs) ?? setupCheck.view(clock.timeMs) ?? undefined,
+    underHands: view.drawOnPicture && ((ctx) => view.drawOnPicture!(ctx, moment)),
+    measurement: view.showsInstructions ? undefined : (banner ?? undefined),
   });
-  if (state.visuals.showPiano) piano.draw(frame.voices, state.key); // the piano keys under the picture (v0.7)
+  view.onFrame?.(moment);
+  if (visuals.showPiano) piano.draw(frame.voices, state.key); // the piano keys under the picture (v0.7)
 
   // ----- 9 RECORDER: save the raw data (does nothing unless recording) ------------
   const withinTimeLimit = recorder.addFrame(frame);
@@ -577,6 +608,7 @@ function setMapping(id: string): void {
   // A mapping brings its own starting keyboard and scale.
   state.layoutSettings = startingLayoutSettings(state.mapping, state.mapping.startWith.layout);
   state.scale = state.mapping.startWith.scale;
+  setSpelling(state.spelling, state.scale);
   rebuildLayout();
 
   recorder.addEvent('setting', { name: 'mapping', value: id });
@@ -592,8 +624,18 @@ function setKey(key: KeyName): void {
 
 function setScale(scale: ScaleName): void {
   state.scale = scale;
+  setSpelling(state.spelling, scale);
   rebuildLayout();
   recorder.addEvent('setting', { name: 'scale', value: scale });
+  refreshPanel();
+}
+
+/** The "Note names" menu (i1.02): only the names change, not the notes. */
+function chooseSpelling(spelling: Spelling): void {
+  state.spelling = spelling;
+  setSpelling(spelling, state.scale);
+  rebuildLayout();
+  recorder.addEvent('setting', { name: 'spelling', value: spelling });
   refreshPanel();
 }
 
@@ -783,7 +825,7 @@ function setToggle(name: ToggleName, on: boolean): void {
     tracker?.setSwapHandedness(on);
   } else {
     state.visuals[name] = on; // showGrid, showSkeleton, showTrails, showNumbers, showPiano
-    if (name === 'showPiano') showPianoStrip(on);
+    if (name === 'showPiano') showPianoStrip(visualsNow().showPiano);
   }
   recorder.addEvent('setting', { name, value: on });
   refreshPanel();
@@ -812,6 +854,23 @@ function setBrightness(value: number): void {
 function setRoom(value: number): void {
   state.room = value;
   recorder.addEvent('setting', { name: 'room', value });
+}
+
+/** Does the open view let the hands make music? (i1.02) */
+function viewPlaysMusic(): boolean {
+  return views.current.playsMusic?.(runningTest) ?? true;
+}
+
+/** What is drawn: the check boxes, except where the open view decides. (i1.02) */
+function visualsNow(): VisualSettings {
+  return { ...state.visuals, ...views.current.visuals?.(runningTest) };
+}
+
+/** The view, or the test running in it, changed: show the right things. (i1.02) */
+function refreshView(): void {
+  panel.setFixedToggles(Object.keys(views.current.visuals?.(runningTest) ?? {}));
+  showPianoStrip(visualsNow().showPiano);
+  refreshPanel();
 }
 
 /** Show or hide the piano keys under the picture (v0.7). */
@@ -843,7 +902,7 @@ function stopAllSound(): void {
 
 /** A silent guided test is running, so no drums or loops may start. */
 function bandBlocked(): boolean {
-  return (shownTest?.isRunning ?? false) && shownTest?.silencesMusic === true;
+  return !viewPlaysMusic() || (shownTest?.isRunning ?? false) && shownTest?.silencesMusic === true;
 }
 
 /** Do something with the band, if it is there and may play. */
@@ -997,6 +1056,7 @@ async function keepRecording(session: RecordedSession, showReport: boolean): Pro
     files.map((file) => ({ name: file.fileName, address: URL.createObjectURL(file.contents) })),
     () => void openReports(recording.id),
   );
+  views.current.refresh?.(); // e.g. tick the test off
   if (showReport) await openReports(recording.id);
 }
 
@@ -1008,10 +1068,31 @@ async function openReports(recordingId?: string): Promise<void> {
   else await reportWindow.openList();
 }
 
+/** Open the big picture or the tests over time of the person in the Who boxes. (i1.02) */
+async function openPerson(page: 'overview' | 'history'): Promise<void> {
+  if (shownTest?.isRunning || reportWindow.isOpen) return;
+  const person = personWith(await recordings.list(), panel.getPatientId(), panel.getName());
+  if (!person) return;
+  stopAllSound();
+  await (page === 'overview' ? reportWindow.openOverview(person) : reportWindow.openHistory(person));
+}
+
+/** Start one test, or stop it if it is the one running. (i1.02, the Medical view) */
+function toggleTest(test: MedicalTest): void {
+  if (test === 'tremor') return toggleTremorRecording();
+  if (!runningTest) {
+    chosenTest = test;
+    panel.setChosenTest(test);
+  }
+  toggleMenuTest();
+}
+
 // ----- The guided tests (v0.6, v0.9) --------------------------------------------------
 
 /** The test whose results go into the recording being made, if any. */
 let measuredTest: GuidedTest | null = null;
+/** The test that is running now, by its short name. */
+let runningTest: TestChoice | 'tremor' | null = null;
 
 /** Start the test chosen in the Test menu, or stop the test that is running. */
 function toggleMenuTest(): void {
@@ -1045,7 +1126,10 @@ function startTest(test: GuidedTest, label: TestChoice | 'tremor'): void {
   measuredTest = test;
   shownTest = test;
   test.start(now);
+  runningTest = label;
   panel.setTestRunning(label);
+  views.setLocked(true);
+  refreshView();
 }
 
 /** Stop the running test early (the results so far are saved). */
@@ -1059,7 +1143,11 @@ function stopTest(): void {
 /** The test has ended (or was stopped): save the recording. A test that was finished opens its report. */
 function finishTest(completed = true): void {
   stopRecording(completed);
+  runningTest = null;
   panel.setTestRunning(null);
+  views.setLocked(false);
+  refreshView();
+  if (!viewPlaysMusic()) stopAllSound();
   panel.setReadyWanted(false);
 }
 
@@ -1104,6 +1192,7 @@ function sessionFacts(cam: Camera, track: Tracker): SessionFacts {
       swapHandedness: state.swapHandedness,
     },
     instrument: {
+      view: views.current.id, // since i1.02: which screen view was open
       // None of this affects the raw data. It records what was being played.
       mapping: state.mapping,
       layout: layout.settings, // as played: includes the half-screen area, if used
@@ -1164,7 +1253,7 @@ function updateReadouts(frame: HandFrame): void {
   panel.setReadouts(frame.controls, synth ? synth.getLevel() : 0);
   panel.setRecording(recorder.isRecording, recorder.elapsedSeconds, recorder.markerCount);
 
-  if (state.visuals.showNumbers) {
+  if (visualsNow().showNumbers) {
     const addOnLines = ADD_ONS.flatMap((addOn) => addOn.report?.() ?? []);
     // The theremin thumb's curve (v0.8), to tune thumbCurledDeg and thumbBentBackDeg.
     for (const { instrument, side } of activeTheremins()) {
@@ -1183,6 +1272,7 @@ function refreshPanel(): void {
     playingHand: state.playingHand,
     key: state.key,
     scale: state.scale,
+    spelling: state.spelling,
     layoutId: state.layoutSettings.id,
     columns: state.layoutSettings.columns,
     soundId: state.sound.id,
@@ -1229,6 +1319,7 @@ const panel = new Panel(
     onPlayingHand: setPlayingHand,
     onKey: setKey,
     onScale: setScale,
+    onSpelling: chooseSpelling,
     onLayout: setLayout,
     onColumns: setColumns,
     onSound: (id) => void setSound(id),
@@ -1253,7 +1344,10 @@ const panel = new Panel(
     onAddDrone: addDrone,
     onSetupCheck: toggleSetupCheck,
     onClearDrones: clearDrones,
-    onName: (name) => rememberName(name),
+    onName: (name) => {
+      rememberName(name);
+      views.current.refresh?.();
+    },
     onPatientId: changePatient,
     onForgetPatients: () => {
       patients.forget();
@@ -1269,8 +1363,43 @@ const panel = new Panel(
     onLoopPlay: () => withBand((b) => b.toggleLoops()),
     onLoopUndo: () => withBand((b) => b.undoLayer()),
     onReports: () => void openReports(),
+    onStepView: (step) => views.step(step),
+    onFullScreen: () => views.toggleFullScreen(),
+    onHideMenus: () => views.toggleMenus(),
   },
 );
+
+// ----- The four views (i1.02): the same instrument, a different screen --------------
+const larpView = new LarpView();
+const views = new ViewSwitch(
+  [
+    standardView,
+    new MusicianView(),
+    new MedicalView(
+      {
+        recordings: () => recordings.list(),
+        who: () => ({ id: panel.getPatientId(), name: panel.getName() }),
+        toggleTest,
+        openReport: (id) => void openReports(id),
+        openBigPicture: () => void openPerson('overview'),
+        openHistory: () => void openPerson('history'),
+        openAll: () => void openReports(),
+      },
+      SETTINGS.setupCheck,
+    ),
+    larpView,
+  ],
+  (view) => {
+    // Into or out of a view without music: start from silence.
+    if (!viewPlaysMusic() || viewWasSilent) stopAllSound();
+    viewWasSilent = !viewPlaysMusic();
+    recorder.addEvent('setting', { name: 'view', value: view.id });
+    refreshView();
+    view.refresh?.();
+  },
+);
+let viewWasSilent = false;
+reportWindow.onClose(() => views.current.refresh?.());
 panel.setSavesToDownloads(browserStorage()?.getItem(DOWNLOAD_STORAGE_KEY) !== 'no', (on) => {
   try {
     browserStorage()?.setItem(DOWNLOAD_STORAGE_KEY, on ? 'yes' : 'no');
@@ -1285,7 +1414,7 @@ refreshDroneStatus();
 panel.setName(rememberedName());
 panel.setPatientId(patients.current());
 panel.setPatientList(patients.ids());
-showPianoStrip(state.visuals.showPiano);
+views.begin();
 
 // Keep the drawing surface sharp when the window changes size.
 new ResizeObserver(() => {
@@ -1318,6 +1447,7 @@ function changePatient(typed: string): void {
   panel.setPatientId(id);
   panel.setName(name);
   rememberName(name);
+  views.current.refresh?.();
 }
 
 // If the page is hidden (another tab, minimised window) the camera frames stop
@@ -1349,6 +1479,8 @@ Object.assign(window, {
     setupCheck,
     recordings,
     reportWindow,
+    views,
+    larpDrawingMs: () => larpView.drawingMs,
     camera: () => camera,
     tracker: () => tracker,
   },

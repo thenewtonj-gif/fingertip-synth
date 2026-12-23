@@ -11,6 +11,27 @@ playing, the settings and the code still holds. What differs in the web version:
 - Visitors install nothing. The [README](../README.md) says how to change the
   app and put a new version online.
 
+## The four views (i1.02)
+
+The same instrument with four screens. Switch with the buttons at the top or
+**V** (Shift+V goes back). A running test keeps its view until it ends.
+
+| View | For | Good to know |
+|---|---|---|
+| Standard | everything | the control panel described below |
+| Musician | playing for others | the chord in large type, key, beat, loop layers, and one row of controls |
+| Medical | the hand tests | checklist per patient ID, instructions, live joint angles, camera check. The hands are silent except in the steadiness test |
+| Larp | showing off | every number is measured, none is made up. Distances in cm are estimates for a typical hand |
+
+**Settings** opens the other controls in the last three. **F** is full screen
+and **H** hides the menus. The code is in `src/views/`; `view.ts` explains how
+to add a view.
+
+**Note names (i1.02).** One key on the piano can have two names. *Note names*
+chooses between the name the key and scale ask for (Eb in C minor, E# in F#
+major), always sharps, always flats, or both (C#/Db). Only the names change,
+never the notes.
+
 ## What's new in 0.11
 
 **Follow one person's tests over time.**
@@ -635,6 +656,9 @@ code (`src/settings/mappings/first-steps.ts`).
 | L | record a loop, add a layer, or cancel (0.10) |
 | S | stop the loops, or play them again (0.10) |
 | U | undo the newest layer (0.10) |
+| V, Shift+V | next view, previous view (i1.02) |
+| F | full screen (i1.02) |
+| H | hide or show the menus (i1.02) |
 | Esc | stop all sound; loops are kept |
 
 ## 4. Record data
