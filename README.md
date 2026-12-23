@@ -15,15 +15,15 @@ normal ranges from published studies (**Reports**, then **Big picture**). They a
 webcam, for fun and for comparing. **They are not a diagnosis, and this is not
 a medical device.**
 
-This is web version **i1.02**. The full guide to playing, settings and code is
+This is web version **i1.03**. The full guide to playing, settings and code is
 [docs/MANUAL.md](docs/MANUAL.md).
 
 ## Four views
 
 The buttons at the top (or the **V** key) change the screen, not the instrument:
 **Standard** has every control, **Musician** shows chords in large type,
-**Medical** has the five tests as a checklist, and **Larp** shows all the data
-at once. A link can open one directly: add `#musician`, `#medical` or `#larp`
+**Medical** has the five tests as a checklist, and **Engineering** shows all the data
+at once (click a section to see it bigger and read what it means). A link can open one directly: add `#musician`, `#medical` or `#engineering`
 to the address. **F** is full screen, **H** hides the menus.
 
 ## Privacy

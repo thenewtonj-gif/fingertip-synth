@@ -40,7 +40,7 @@
           <button data-view-button="standard" title="Everything in one panel">Standard</button>
           <button data-view-button="musician" title="Big chord names, sounds, beat and loops">Musician</button>
           <button data-view-button="medical" title="The five hand tests, step by step">Medical</button>
-          <button data-view-button="larp" title="All the data at once, for showing off">Larp</button>
+          <button data-view-button="engineering" title="All the data live. Click a section for more">Engineering</button>
       </div>
       <div class="view-tools">
         <button id="settings-button" aria-expanded="false" aria-controls="panel" title="Open the control panel">Settings</button>
@@ -113,12 +113,12 @@
       </section>
 
       <!-- ===================================================================
-           LARP VIEW, around the picture (src/views/larp.ts)
+           ENGINEERING VIEW, around the picture (src/views/engineering.ts)
            =================================================================== -->
-      <section class="larp-left in-larp" aria-label="Movement">
-        <figure><figcaption>Finger speed, left <span id="larp-top-left"></span></figcaption><canvas id="larp-speed-left"></canvas></figure>
-        <figure><figcaption>Finger speed, right <span id="larp-top-right"></span></figcaption><canvas id="larp-speed-right"></canvas></figure>
-        <figure class="tall"><figcaption>Fingertip pairs <span>cm</span></figcaption><canvas id="larp-pairs"></canvas></figure>
+      <section class="engineering-left in-engineering" aria-label="Movement">
+        <figure><figcaption><button data-detail="speed-left" aria-expanded="false" title="More about this">Finger speed, left</button> <span id="engineering-top-left"></span></figcaption><canvas id="engineering-speed-left"></canvas></figure>
+        <figure><figcaption><button data-detail="speed-right" aria-expanded="false" title="More about this">Finger speed, right</button> <span id="engineering-top-right"></span></figcaption><canvas id="engineering-speed-right"></canvas></figure>
+        <figure class="tall"><figcaption><button data-detail="pairs" aria-expanded="false" title="More about this">Fingertip pairs</button> <span>cm</span></figcaption><canvas id="engineering-pairs"></canvas></figure>
       </section>
 
       <!-- ===================================================================
@@ -148,6 +148,8 @@
 
           <!-- Live gesture numbers ("Show numbers" checkbox). -->
           <pre id="numbers" class="numbers" hidden></pre>
+
+          <button class="picture-detail in-engineering" data-detail="picture" aria-expanded="false">About this picture</button>
         </div>
 
         <!-- The piano keys under the picture (v0.7): the notes sounding now
@@ -190,7 +192,7 @@
             <button data-view-button="standard"><b>Standard</b><span>Everything in one panel</span></button>
             <button data-view-button="musician"><b>Musician</b><span>Big chord names, sounds, beat and loops</span></button>
             <button data-view-button="medical"><b>Medical</b><span>The five hand tests, step by step</span></button>
-            <button data-view-button="larp"><b>Larp</b><span>All the data at once, for showing off</span></button>
+            <button data-view-button="engineering"><b>Engineering</b><span>All the data live. Click a section for more</span></button>
           </div>
           <button id="start-button" class="big-button">Start</button>
           <p id="start-status" class="status">Your browser will ask to use the camera. Say yes. The first visit downloads about 25 MB, so it can take a minute.</p>
@@ -211,15 +213,36 @@
         <div id="error-box" class="error-box" hidden></div>
       </section>
 
-      <!-- LARP VIEW, right and below -->
-      <section class="larp-right in-larp" aria-label="Hand and sound">
-        <figure class="tall"><figcaption>3D hand <span>turning</span></figcaption><canvas id="larp-hand"></canvas></figure>
-        <figure><figcaption>Sound wave <span id="larp-wave-note"></span></figcaption><canvas id="larp-wave"></canvas></figure>
-        <figure><figcaption>Spectrum <span id="larp-spectrum-note"></span></figcaption><canvas id="larp-spectrum"></canvas></figure>
+      <!-- ENGINEERING VIEW, right and below -->
+      <section class="engineering-right in-engineering" aria-label="Hand and sound">
+        <figure class="tall"><figcaption><button data-detail="hand" aria-expanded="false" title="More about this">3D hand</button> <span>turning</span></figcaption><canvas id="engineering-hand"></canvas></figure>
+        <figure><figcaption><button data-detail="wave" aria-expanded="false" title="More about this">Sound wave</button> <span id="engineering-wave-note"></span></figcaption><canvas id="engineering-wave"></canvas></figure>
+        <figure><figcaption><button data-detail="spectrum" aria-expanded="false" title="More about this">Spectrum</button> <span id="engineering-spectrum-note"></span></figcaption><canvas id="engineering-spectrum"></canvas></figure>
       </section>
-      <section class="larp-bottom in-larp" aria-label="Raw data">
-        <figure><figcaption>Raw tracker data <span>frame, seconds, point, picture x y z, millimetres x y z</span></figcaption><pre id="larp-feed"></pre></figure>
-        <figure><figcaption>Status</figcaption><pre id="larp-status"></pre></figure>
+      <section class="engineering-bottom in-engineering" aria-label="Raw data">
+        <figure><figcaption><button data-detail="feed" aria-expanded="false" title="More about this">Raw tracker data</button> <span>frame, seconds, point, picture x y z, millimetres x y z</span></figcaption><pre id="engineering-feed"></pre></figure>
+        <figure><figcaption><button data-detail="status" aria-expanded="false" title="More about this">Status</button></figcaption><pre id="engineering-status"></pre></figure>
+      </section>
+
+      <!-- ENGINEERING VIEW, the section that was clicked (i1.03). It opens under
+           the picture. Texts and tables: src/views/engineering-details.ts -->
+      <section id="engineering-detail" class="engineering-detail in-engineering" aria-labelledby="engineering-detail-title">
+        <header>
+          <h2 id="engineering-detail-title" aria-live="polite"></h2>
+          <button id="engineering-detail-back">Previous</button>
+          <button id="engineering-detail-next">Next</button>
+          <button id="engineering-detail-close" title="Esc">Close</button>
+        </header>
+        <canvas id="engineering-detail-canvas"></canvas>
+        <div class="detail-numbers"><table id="engineering-detail-numbers"></table></div>
+        <div class="detail-text">
+          <h3>What it shows</h3>
+          <p id="engineering-detail-shows"></p>
+          <h3>How it is measured</h3>
+          <p id="engineering-detail-measured"></p>
+          <h3>What it can't tell you</h3>
+          <p id="engineering-detail-limits"></p>
+        </div>
       </section>
 
       <!-- MEDICAL VIEW, right and below -->
@@ -274,7 +297,7 @@
            =================================================================== -->
       <aside id="panel" class="panel">
         <!-- ----- How the instrument is played ----- -->
-        <section data-panel-in="musician larp">
+        <section data-panel-in="musician engineering">
           <h2>Play</h2>
           <label>Way of playing <select id="mapping-select"></select></label>
           <ul id="how-to-play" class="hint-list"></ul>
@@ -302,7 +325,7 @@
         </section>
 
         <!-- ----- Drums to play along with, and the looper (v0.10) ----- -->
-        <section data-panel-in="larp">
+        <section data-panel-in="engineering">
           <h2>Beat and loops</h2>
           <label>Beat <select id="beat-select"></select></label>
           <label
@@ -327,7 +350,7 @@
         </section>
 
         <!-- ----- Which notes are on the keyboard ----- -->
-        <section data-panel-in="musician larp">
+        <section data-panel-in="musician engineering">
           <h2>Notes</h2>
           <div class="row">
             <label>Key <select id="key-select"></select></label>
@@ -351,7 +374,7 @@
         </section>
 
         <!-- ----- What it sounds like ----- -->
-        <section data-panel-in="musician larp">
+        <section data-panel-in="musician engineering">
           <h2>Sound</h2>
           <label>Sound <select id="sound-select"></select></label>
           <p id="sound-description" class="hint"></p>
@@ -395,7 +418,7 @@
         </section>
 
         <!-- ----- What is drawn, and tracking helpers ----- -->
-        <section data-panel-in="musician medical larp">
+        <section data-panel-in="musician medical engineering">
           <h2>View</h2>
           <label class="check"><input id="toggle-grid" type="checkbox" /> Keyboard</label>
           <label class="check"><input id="toggle-skeleton" type="checkbox" /> Hand skeleton</label>
@@ -407,7 +430,7 @@
         </section>
 
         <!-- ----- Setup check (v0.8): light, frame rate, hands ----- -->
-        <section data-panel-in="musician medical larp">
+        <section data-panel-in="musician medical engineering">
           <h2>Setup check</h2>
           <div class="row">
             <button id="setup-button" disabled title="A 5-second check of the light, frame rate and hands (C)">Check setup</button>
@@ -476,7 +499,7 @@
         </section>
 
         <!-- ----- Saving raw data for analysis ----- -->
-        <section data-panel-in="musician larp">
+        <section data-panel-in="musician engineering">
           <h2>Record</h2>
           <div class="row">
             <button id="record-button" disabled>Start recording</button>
@@ -488,7 +511,7 @@
         </section>
 
         <!-- ----- Keyboard shortcuts ----- -->
-        <section data-panel-in="musician medical larp">
+        <section data-panel-in="musician medical engineering">
           <h2>Keyboard shortcuts</h2>
           <p class="hint">
             <b>R</b> record on/off &nbsp; <b>M</b> marker &nbsp; <b>K</b> next key<br />
@@ -538,7 +561,7 @@
           <li><b>Standard</b> has every control in one panel.</li>
           <li><b>Musician</b> shows the chord in large type, the piano keys, the beat and the loops.</li>
           <li><b>Medical</b> has the five hand tests as a checklist, with live joint angles. Your hands make no sound there, except in the steadiness test.</li>
-          <li><b>Larp</b> shows all the data at once. Every number is real. Press <b>F</b> for full screen and <b>H</b> to hide the menus for filming.</li>
+          <li><b>Engineering</b> shows all the data at once. Every number is measured. Click a section to see it bigger, with its numbers and what they mean. Press <b>F</b> for full screen and <b>H</b> to hide the menus for filming.</li>
         </ul>
         <p><b>Settings</b> at the top opens the other controls in every view. One piano key can have two names: <b>Note names</b> chooses C#, Db or both.</p>
         <h2>The hand tests</h2>

@@ -1,11 +1,16 @@
 // =============================================================================
-//  views/larp.ts  -  THE LARP VIEW: "SCI-FI CONTROL ROOM"
+//  views/engineering.ts  -  THE ENGINEERING VIEW: ALL THE DATA AT ONCE
 // =============================================================================
 //  WHAT IT SHOWS
 //    The camera picture almost dark, with glowing hands. On them the joint
 //    angles and the distances between the fingertips. Around them finger
 //    speeds, all fingertip pairs, a slowly turning 3D hand, the sound's wave
 //    and spectrum, and the tracker's raw numbers streaming by.
+//
+//    A click on a section opens it under the picture (i1.03): a bigger chart,
+//    a table of live numbers and what it means. The hands keep playing. The
+//    texts and tables are in views/engineering-details.ts.
+//    (In i1.02 this view was called Larp.)
 //
 //  THE RULE OF THIS VIEW
 //    Every number is real. Nothing here is random or made up to look busy, so
@@ -22,10 +27,15 @@
 
 import { LONG_FINGERS, measureHandAngles } from '../measure/hand-angles';
 import { FINGERTIP, FINGER_JOINTS, HAND_BONES, LANDMARK_NAMES, MIDDLE_MCP, WRIST } from '../tracking/hand-model';
-import type { HandFrame, ImageInfo, Point3, RawHand, Side } from '../types';
+import type { Listening } from '../synth/engine';
+import type { FingerName, HandFrame, ImageInfo, Point3, RawHand, Side } from '../types';
 import { FINGER_NAMES, SIDES } from '../types';
 import { midiToNoteName } from '../music/theory';
 import { FINGER_COLORS } from '../visuals/overlay';
+import {
+  bendNumbers, DETAIL_IDS, DETAILS, pairNumbers, pointNumbers, shapeNumbers, spectrumNumbers, speedNumbers, statusNumbers, topBetween, waveNumbers,
+  type DetailId, type NumberTable, type SpeedMoment,
+} from './engineering-details';
 import type { Moment, ScreenView } from './view';
 
 const ICE = '191, 226, 255'; // the colour of everything that is not a finger
@@ -35,11 +45,15 @@ const BUDGET_MS = 6;
 const HISTORY_S = 5;
 /** Top of the speed graphs, in picture heights per second. */
 const SPEED_TOP = 3;
+/** How much of the sound wave is drawn: 1024 samples, about 2 hundredths of a second. */
+const WAVE_SAMPLES = 1024;
 const LOWEST_HZ = 50;
 const HIGHEST_HZ = 8000;
 const FEED_LINES = 14;
 /** One turn of the 3D hand, in seconds. */
 const TURN_S = 14;
+/** The numbers in an open section change this often, in ms: slowly enough to read. */
+const NUMBERS_MS = 200;
 
 // ----- Measuring --------------------------------------------------------------------
 
@@ -78,11 +92,7 @@ export function strongestHz(spectrum: ArrayLike<number>, sampleRate: number, qui
   let best = Math.ceil(LOWEST_HZ / step);
   for (let i = best; i < spectrum.length - 1 && i * step < HIGHEST_HZ; i++) if (spectrum[i] > spectrum[best]) best = i;
   if (!(spectrum[best] > quietDb)) return null;
-  // The true top lies between the measured points: fit a parabola through three of them.
-  const [a, b, c] = [spectrum[best - 1], spectrum[best], spectrum[best + 1]];
-  const bend = a - 2 * b + c;
-  const shift = bend < 0 ? (0.5 * (a - c)) / bend : 0;
-  return (best + Math.max(-0.5, Math.min(0.5, shift))) * step;
+  return (best + topBetween(spectrum[best - 1], spectrum[best], spectrum[best + 1])) * step;
 }
 
 // ----- Drawing ------------------------------------------------------------------------
@@ -147,23 +157,74 @@ const setText = (id: string, text: string) => {
   if (element.textContent !== text) element.textContent = text;
 };
 
-export class LarpView implements ScreenView {
-  readonly id = 'larp';
-  readonly name = 'Larp';
-  private speed = { left: new Panel('larp-speed-left'), right: new Panel('larp-speed-right') };
-  private hand = new Panel('larp-hand');
-  private wave = new Panel('larp-wave');
-  private spectrum = new Panel('larp-spectrum');
-  private pairs = new Panel('larp-pairs');
-  private feed = document.getElementById('larp-feed') as HTMLElement;
+export class EngineeringView implements ScreenView {
+  readonly id = 'engineering';
+  readonly name = 'Engineering';
+  private speed = { left: new Panel('engineering-speed-left'), right: new Panel('engineering-speed-right') };
+  private hand = new Panel('engineering-hand');
+  private wave = new Panel('engineering-wave');
+  private spectrum = new Panel('engineering-spectrum');
+  private pairs = new Panel('engineering-pairs');
+  private feed = document.getElementById('engineering-feed') as HTMLElement;
   private feedLines: string[] = [];
   private nextPoint = 0;
-  private history: { at: number; speeds: Record<Side, number[] | null> }[] = [];
+  private history: SpeedMoment[] = [];
   private still = window.matchMedia('(prefers-reduced-motion: reduce)');
   /** How long this view's drawing takes per camera picture, in ms (a running average). */
   drawingMs = 0;
   private pictureMs = 0;
   private odd = false;
+
+  // The section that is open under the picture, if any (i1.03).
+  private open: DetailId | null = null;
+  private big = new Panel('engineering-detail-canvas');
+  private table = document.getElementById('engineering-detail-numbers') as HTMLTableElement;
+  private numbersAt = 0;
+  private openers = [...document.querySelectorAll<HTMLButtonElement>('[data-detail]')];
+
+  constructor() {
+    for (const button of this.openers) {
+      button.disabled = true; // until there is something to see: the first camera picture
+      button.addEventListener('click', () => {
+        const id = button.dataset.detail as DetailId;
+        this.showDetail(id === this.open ? null : id);
+      });
+    }
+    document.getElementById('engineering-detail-close')!.addEventListener('click', () => this.showDetail(null));
+    const step = (by: number) => () => this.showDetail(DETAIL_IDS[(DETAIL_IDS.indexOf(this.open!) + by + DETAIL_IDS.length) % DETAIL_IDS.length]);
+    document.getElementById('engineering-detail-back')!.addEventListener('click', step(-1));
+    document.getElementById('engineering-detail-next')!.addEventListener('click', step(1));
+    // Esc closes the section first. Pressed again it stops all sound, as everywhere.
+    // ("true" = hear the key before the shortcuts in ui/controls.ts do.)
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Escape' || !this.open || document.body.dataset.view !== this.id || document.querySelector('dialog[open]')) return;
+        event.stopPropagation();
+        this.showDetail(null);
+      },
+      true,
+    );
+  }
+
+  /** Open a section under the picture, or close it with null. */
+  private showDetail(id: DetailId | null): void {
+    this.open = id;
+    document.body.classList.toggle('engineering-open', id !== null);
+    for (const button of this.openers) button.setAttribute('aria-expanded', String(button.dataset.detail === id));
+    if (!id) return;
+    const detail = DETAILS[id];
+    setText('engineering-detail-title', detail.title);
+    setText('engineering-detail-shows', detail.shows);
+    setText('engineering-detail-measured', detail.measured);
+    setText('engineering-detail-limits', detail.limits);
+    const section = document.getElementById('engineering-detail')!;
+    section.dataset.section = id;
+    section.scrollIntoView({ block: 'nearest' }); // (only moves in a narrow window)
+    section.querySelector('.detail-text')!.scrollTop = 0;
+    this.table.replaceChildren();
+    this.numbersAt = 0;
+  }
 
   visuals() {
     return { showSkeleton: false, showTrails: true, showNumbers: false, showPiano: false, dimCamera: 0.8 };
@@ -254,12 +315,17 @@ export class LarpView implements ScreenView {
   onFrame(moment: Moment): void {
     const started = performance.now();
     this.remember(moment);
+    if (this.openers[0].disabled) for (const button of this.openers) button.disabled = false;
     this.odd = !this.odd;
     if (this.drawingMs < BUDGET_MS || this.odd) {
-      for (const side of SIDES) this.drawSpeed(side);
-      this.drawHand(moment.frame);
-      this.drawSound(moment);
-      this.drawPairs(moment.frame);
+      const sound = moment.listen();
+      for (const side of SIDES) this.drawSpeed(this.speed[side], side);
+      this.drawHand(this.hand, moment.frame);
+      this.drawWave(this.wave, sound);
+      this.drawSpectrum(this.spectrum, sound);
+      this.drawPairs(this.pairs, moment.frame);
+      this.showNotes(moment, sound);
+      if (this.open) this.drawDetail(this.open, moment, sound);
       this.feed.textContent = this.feedLines.join('\n');
       this.showStatus(moment);
     }
@@ -296,8 +362,79 @@ export class LarpView implements ScreenView {
     this.feedLines.splice(0, Math.max(0, this.feedLines.length - FEED_LINES));
   }
 
-  private drawSpeed(side: Side): void {
-    const panel = this.speed[side];
+  // ---------------------------------------------------------------------------
+  //  The open section
+  // ---------------------------------------------------------------------------
+  private drawDetail(id: DetailId, moment: Moment, sound: Listening | null): void {
+    this.drawBig(id, moment, sound);
+    if (performance.now() - this.numbersAt < NUMBERS_MS) return;
+    this.numbersAt = performance.now();
+    this.fillTable(this.numbers(id, moment, sound));
+  }
+
+  /** The bigger chart. The sections without one are all numbers. */
+  private drawBig(id: DetailId, { frame }: Moment, sound: Listening | null): void {
+    if (id === 'speed-left') this.drawSpeed(this.big, 'left');
+    else if (id === 'speed-right') this.drawSpeed(this.big, 'right');
+    else if (id === 'pairs') this.drawPairs(this.big, frame);
+    else if (id === 'hand') this.drawHand(this.big, frame);
+    else if (id === 'wave') this.drawWave(this.big, sound);
+    else if (id === 'spectrum') this.drawSpectrum(this.big, sound);
+  }
+
+  private numbers(id: DetailId, { frame, key, framesPerSecond, trackingMs }: Moment, sound: Listening | null): NumberTable {
+    const speed = (side: Side) => {
+      const hand = frame.raw[side];
+      return speedNumbers(this.history, side, hand ? cmPerHeight(hand, frame.image.aspect) : null);
+    };
+    switch (id) {
+      case 'picture': return bendNumbers(frame.raw);
+      case 'speed-left': return speed('left');
+      case 'speed-right': return speed('right');
+      case 'pairs': return pairNumbers(fingertipDistances(frame.raw, frame.image));
+      case 'hand': return shapeNumbers(frame.raw);
+      case 'wave': return waveNumbers(sound);
+      case 'spectrum': return spectrumNumbers(sound, key);
+      case 'feed': return pointNumbers(frame.raw);
+      case 'status': return statusNumbers(frame, framesPerSecond, trackingMs, this.drawingMs);
+    }
+  }
+
+  /** Put the numbers on the page. The table is built once and then only its text changes. */
+  private fillTable({ heads, rows }: NumberTable): void {
+    if (!this.table.rows.length) {
+      const row = (cells: string[], finger?: FingerName) => {
+        const tr = document.createElement('tr');
+        cells.forEach((_, i) => tr.append(document.createElement(i === 0 || cells === heads ? 'th' : 'td')));
+        if (finger) tr.style.setProperty('--finger', FINGER_COLORS[finger]);
+        return tr;
+      };
+      this.table.append(row(heads), ...rows.map(({ cells, finger }) => row(cells, finger)));
+    }
+    [heads, ...rows.map(({ cells }) => cells)].forEach((cells, r) =>
+      cells.forEach((text, c) => {
+        const cell = this.table.rows[r].cells[c];
+        if (cell.textContent !== text) cell.textContent = text;
+      }),
+    );
+  }
+
+  /** The small numbers beside the section titles. */
+  private showNotes({ key }: Moment, sound: Listening | null): void {
+    for (const side of SIDES) {
+      const now = this.history.at(-1)!.speeds[side];
+      setText(`engineering-top-${side}`, now ? `max ${Math.max(...now).toFixed(2)}` : 'no hand');
+    }
+    if (!sound) return;
+    setText('engineering-wave-note', `${((WAVE_SAMPLES / sound.sampleRate) * 1000).toFixed(0)} ms`);
+    const top = strongestHz(sound.spectrum, sound.sampleRate);
+    setText('engineering-spectrum-note', top ? `peak ${top.toFixed(0)} Hz, ${midiToNoteName(Math.round(69 + 12 * Math.log2(top / 440)), key)}` : 'quiet');
+  }
+
+  // ---------------------------------------------------------------------------
+  //  The charts. Each can be drawn small in its section, or big.
+  // ---------------------------------------------------------------------------
+  private drawSpeed(panel: Panel, side: Side): void {
     if (!panel.clear()) return;
     const { ctx, width: W, height: H } = panel;
     const y = (speed: number) => H - 2 - Math.min(1, speed / SPEED_TOP) * (H - 6);
@@ -324,14 +461,16 @@ export class LarpView implements ScreenView {
       }
       ctx.stroke();
     });
-    const now = this.history.at(-1)!.speeds[side];
-    setText(`larp-top-${side}`, now ? `max ${Math.max(...now).toFixed(2)}` : 'no hand');
+    if (panel === this.big) {
+      panel.text(`${HISTORY_S} s ago`, 24, 8, 'left', 0.6);
+      panel.text('now', W - 2, 8, 'right', 0.6);
+    }
   }
 
   /** The hands in 3D, slowly turning. */
-  private drawHand(frame: HandFrame): void {
-    if (!this.hand.clear()) return;
-    const { ctx, width: W, height: H } = this.hand;
+  private drawHand(panel: Panel, frame: HandFrame): void {
+    if (!panel.clear()) return;
+    const { ctx, width: W, height: H } = panel;
     const seen = SIDES.filter((side) => frame.raw[side]);
     const angle = this.still.matches ? 0.5 : (frame.clock.arrivalMs / 1000 / TURN_S) * Math.PI * 2;
     const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
@@ -343,7 +482,7 @@ export class LarpView implements ScreenView {
         const a = angle + (k * Math.PI) / 6;
         const [x, z] = [Math.cos(a), Math.sin(a)];
         const r = size * 0.07;
-        this.hand.line(middle + x * r, H * 0.9 + z * r * 0.22, middle + x * r * 0.88, H * 0.9 + z * r * 0.22 * 0.88, k === 0 ? 0.9 : 0.35);
+        panel.line(middle + x * r, H * 0.9 + z * r * 0.22, middle + x * r * 0.88, H * 0.9 + z * r * 0.22 * 0.88, k === 0 ? 0.9 : 0.35);
       }
       const points = frame.raw[side]!.worldLandmarks.map((p) => {
         const depth = p.x * sin + p.z * cos;
@@ -369,76 +508,80 @@ export class LarpView implements ScreenView {
         ctx.fill();
       }
     });
-    if (!seen.length) this.hand.text('no hand in the picture', W / 2, H / 2, 'center', 0.6);
+    if (!seen.length) panel.text('no hand in the picture', W / 2, H / 2, 'center', 0.6);
   }
 
-  /** The sound's wave, and its spectrum from low to high. */
-  private drawSound({ listen, key }: Moment): void {
-    const sound = listen();
-    if (this.wave.clear()) {
-      const { width: W, height: H } = this.wave;
-      this.wave.line(0, H / 2, W, H / 2);
-      if (sound) {
-        // Start where the wave crosses zero upward, so that a steady note stands still.
-        const { wave } = sound;
-        const length = 1024;
-        let start = 0;
-        while (start < wave.length - length - 1 && !(wave[start] <= 0 && wave[start + 1] > 0)) start++;
-        const path = new Path2D();
-        for (let i = 0; i < length; i += 3) {
-          const y = H / 2 - Math.max(-1, Math.min(1, wave[start + i] * 1.6)) * (H / 2 - 3);
-          if (i === 0) path.moveTo(0, y);
-          else path.lineTo((i / length) * W, y);
-        }
-        glow(this.wave.ctx, path, ICE, 1.2);
-        setText('larp-wave-note', `${((length / sound.sampleRate) * 1000).toFixed(0)} ms`);
-      }
+  private drawWave(panel: Panel, sound: Listening | null): void {
+    if (!panel.clear()) return;
+    const { width: W, height: H } = panel;
+    panel.line(0, H / 2, W, H / 2);
+    if (!sound) return;
+    // Start where the wave crosses zero upward, so that a steady note stands still.
+    const { wave } = sound;
+    let start = 0;
+    while (start < wave.length - WAVE_SAMPLES - 1 && !(wave[start] <= 0 && wave[start + 1] > 0)) start++;
+    const path = new Path2D();
+    for (let i = 0; i < WAVE_SAMPLES; i += 3) {
+      const y = H / 2 - Math.max(-1, Math.min(1, wave[start + i] * 1.6)) * (H / 2 - 3);
+      if (i === 0) path.moveTo(0, y);
+      else path.lineTo((i / WAVE_SAMPLES) * W, y);
     }
-    if (this.spectrum.clear()) {
-      const { ctx, width: W, height: H } = this.spectrum;
-      const x = (hz: number) => (Math.log(hz / LOWEST_HZ) / Math.log(HIGHEST_HZ / LOWEST_HZ)) * W;
-      const floor = H - 14;
-      for (const hz of [100, 1000]) {
-        this.spectrum.line(x(hz), 0, x(hz), floor);
-        this.spectrum.text(hz === 100 ? '100 Hz' : '1 kHz', x(hz), H - 6, 'center', 0.55, 10);
-      }
-      if (!sound) return;
-      const bars = 64;
-      const step = sound.sampleRate / 2 / sound.spectrum.length;
-      for (let i = 0; i < bars; i++) {
-        const from = LOWEST_HZ * (HIGHEST_HZ / LOWEST_HZ) ** (i / bars);
-        const to = LOWEST_HZ * (HIGHEST_HZ / LOWEST_HZ) ** ((i + 1) / bars);
-        let db = -Infinity;
-        for (let bin = Math.floor(from / step); bin <= Math.floor(to / step); bin++) db = Math.max(db, sound.spectrum[bin]);
-        const tall = Math.max(0, Math.min(1, (db + 90) / 70)) * floor; // -90 dB = nothing, -20 dB = the top
-        ctx.fillStyle = `rgba(${ICE}, ${0.35 + (0.6 * tall) / floor})`;
-        ctx.fillRect((i / bars) * W, floor - tall, W / bars - 1.5, tall);
-      }
-      const top = strongestHz(sound.spectrum, sound.sampleRate);
-      setText('larp-spectrum-note', top ? `peak ${top.toFixed(0)} Hz, ${midiToNoteName(Math.round(69 + 12 * Math.log2(top / 440)), key)}` : 'quiet');
+    glow(panel.ctx, path, ICE, 1.2);
+  }
+
+  /** The spectrum, from low to high. */
+  private drawSpectrum(panel: Panel, sound: Listening | null): void {
+    if (!panel.clear()) return;
+    const { ctx, width: W, height: H } = panel;
+    const x = (hz: number) => (Math.log(hz / LOWEST_HZ) / Math.log(HIGHEST_HZ / LOWEST_HZ)) * W;
+    const floor = H - 14;
+    for (const hz of panel === this.big ? [100, 200, 500, 1000, 2000, 5000] : [100, 1000]) {
+      panel.line(x(hz), 0, x(hz), floor);
+      panel.text(hz < 1000 ? `${hz} Hz` : `${hz / 1000} kHz`, x(hz), H - 6, 'center', 0.55, 10);
+    }
+    if (!sound) return;
+    const bars = panel === this.big ? 128 : 64;
+    const step = sound.sampleRate / 2 / sound.spectrum.length;
+    for (let i = 0; i < bars; i++) {
+      const from = LOWEST_HZ * (HIGHEST_HZ / LOWEST_HZ) ** (i / bars);
+      const to = LOWEST_HZ * (HIGHEST_HZ / LOWEST_HZ) ** ((i + 1) / bars);
+      let db = -Infinity;
+      for (let bin = Math.floor(from / step); bin <= Math.floor(to / step); bin++) db = Math.max(db, sound.spectrum[bin]);
+      const tall = Math.max(0, Math.min(1, (db + 90) / 70)) * floor; // -90 dB = nothing, -20 dB = the top
+      ctx.fillStyle = `rgba(${ICE}, ${0.35 + (0.6 * tall) / floor})`;
+      ctx.fillRect((i / bars) * W, floor - tall, W / bars - 1.5, tall);
     }
   }
 
-  /** All 45 pairs of fingertips: the closer, the brighter. */
-  private drawPairs(frame: HandFrame): void {
-    if (!this.pairs.clear()) return;
-    const { ctx, width: W, height: H } = this.pairs;
+  /** All 45 pairs of fingertips: the closer, the brighter. The big one has the fingers' names. */
+  private drawPairs(panel: Panel, frame: HandFrame): void {
+    if (!panel.clear()) return;
+    const { ctx, width: W, height: H } = panel;
+    const named = panel === this.big;
     const distances = fingertipDistances(frame.raw, frame.image);
-    const edge = 12;
-    const cw = (W - edge) / 9;
-    const ch = (H - edge) / 9;
+    const [left, top] = named ? [62, 34] : [12, 12];
+    const cw = (W - left) / 9;
+    const ch = (H - top) / 9;
     const colour = (i: number) => FINGER_COLORS[FINGER_NAMES[i % 5]];
+    if (named) {
+      panel.text('left', left, 5, 'left', 0.6, 10);
+      panel.text('right', left + 5 * cw, 5, 'left', 0.6, 10);
+    }
     for (let row = 1; row < 10; row++) {
       ctx.fillStyle = colour(row);
-      ctx.fillRect(0, edge + (row - 1) * ch + 1, 4, ch - 2);
+      ctx.fillRect(left - 12, top + (row - 1) * ch + 1, 4, ch - 2);
       ctx.fillStyle = colour(row - 1);
-      ctx.fillRect(edge + (row - 1) * cw + 1, 0, cw - 2, 4);
+      ctx.fillRect(left + (row - 1) * cw + 1, top - 12, cw - 2, 4);
+      if (named) {
+        panel.text(`${row < 5 ? 'L' : 'R'} ${FINGER_NAMES[row % 5]}`, 0, top + (row - 0.5) * ch, 'left', 0.75, 10);
+        panel.text(FINGER_NAMES[(row - 1) % 5], left + (row - 1) * cw, 16, 'left', 0.75, Math.min(10, cw / 3.8));
+      }
       for (let column = 0; column < row; column++) {
         const cm = distances[row][column];
-        const [x, y] = [edge + column * cw, edge + (row - 1) * ch];
+        const [x, y] = [left + column * cw, top + (row - 1) * ch];
         ctx.fillStyle = cm === null ? `rgba(${ICE}, 0.04)` : `rgba(${ICE}, ${0.06 + 0.5 * Math.max(0, 1 - cm / 15)})`;
         ctx.fillRect(x, y, cw - 1.5, ch - 1.5);
-        if (cm !== null) this.pairs.text(cm.toFixed(cm < 9.95 ? 1 : 0), x + cw / 2, y + ch / 2, 'center', 0.95, Math.min(11, ch * 0.8));
+        if (cm !== null) panel.text(cm.toFixed(cm < 9.95 ? 1 : 0), x + cw / 2, y + ch / 2, 'center', 0.95, Math.min(named ? 13 : 11, ch * 0.8));
       }
     }
   }
@@ -446,7 +589,7 @@ export class LarpView implements ScreenView {
   private showStatus({ frame, framesPerSecond, trackingMs, key, scale }: Moment): void {
     const sure = SIDES.map((side) => (frame.raw[side] ? `${Math.round(frame.raw[side]!.score * 100)}%` : '--'));
     setText(
-      'larp-status',
+      'engineering-status',
       [
         `CAMERA    ${framesPerSecond.toFixed(1)} fps, ${frame.image.width} x ${frame.image.height}`,
         `TRACKER   ${trackingMs.toFixed(1)} ms per picture`,

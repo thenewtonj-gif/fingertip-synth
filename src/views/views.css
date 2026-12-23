@@ -1,5 +1,5 @@
 /* =============================================================================
-   views/views.css  -  HOW THE FOUR VIEWS LOOK (i1.02)
+   views/views.css  -  HOW THE FOUR VIEWS LOOK
    =============================================================================
    <body data-view="..."> says which view is open. An element with the class
    in-<view> is only shown in that view. The Standard view keeps the looks of
@@ -8,7 +8,7 @@
      1. The bar at the top, the start page cards, hidden menus, Settings
      2. Musician
      3. Medical
-     4. Larp
+     4. Engineering
      5. Narrow windows, and paper
    ============================================================================= */
 
@@ -150,7 +150,7 @@ input:focus-visible {
 /* Every view shows only its own parts. */
 body:not([data-view='musician']) .in-musician,
 body:not([data-view='medical']) .in-medical,
-body:not([data-view='larp']) .in-larp {
+body:not([data-view='engineering']) .in-engineering {
   display: none !important;
 }
 
@@ -172,7 +172,7 @@ body.settings-open:not([data-view='standard']) .panel {
 }
 [data-view='musician'] .panel section:not([data-panel-in~='musician']),
 [data-view='medical'] .panel section:not([data-panel-in~='medical']),
-[data-view='larp'] .panel section:not([data-panel-in~='larp']) {
+[data-view='engineering'] .panel section:not([data-panel-in~='engineering']) {
   display: none;
 }
 .panel input:disabled + * {
@@ -766,9 +766,9 @@ body.settings-open:not([data-view='standard']) .panel {
 }
 
 /* =============================================================================
-   4. LARP: a dark control room, one cold light colour, fingers in their colours
+   4. ENGINEERING: a dark control room, one cold light colour, fingers in their colours
    ============================================================================= */
-[data-view='larp'] {
+[data-view='engineering'] {
   --background: #04080f;
   --panel: #0a121d;
   --panel-edge: #24384c;
@@ -777,16 +777,16 @@ body.settings-open:not([data-view='standard']) .panel {
   --accent: #bfe2ff;
   --on-accent: #04101c;
 }
-[data-view='larp'] button,
-[data-view='larp'] select {
+[data-view='engineering'] button,
+[data-view='engineering'] select {
   background: #0f1b2a;
 }
-[data-view='larp'] .big-button,
-[data-view='larp'] .view-buttons button[aria-pressed='true'] {
+[data-view='engineering'] .big-button,
+[data-view='engineering'] .view-buttons button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--on-accent);
 }
-[data-view='larp'] #app {
+[data-view='engineering'] #app {
   display: grid;
   gap: 8px;
   padding: 8px;
@@ -794,12 +794,12 @@ body.settings-open:not([data-view='standard']) .panel {
   grid-template: minmax(0, 1fr) clamp(146px, 21vh, 220px) / clamp(200px, 20vw, 360px) minmax(0, 1fr) clamp(200px, 20vw, 360px);
   grid-template-areas: 'left stage right' 'left bottom right';
 }
-[data-view='larp'] .stage {
+[data-view='engineering'] .stage {
   grid-area: stage;
   background: #02050a;
 }
 /* Corner marks around the picture. */
-[data-view='larp'] .frame::after {
+[data-view='engineering'] .frame::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -812,45 +812,183 @@ body.settings-open:not([data-view='standard']) .panel {
     linear-gradient(var(--c) 0 0) 100% 100% / 26px 2px, linear-gradient(var(--c) 0 0) 100% 100% / 2px 26px;
   background-repeat: no-repeat;
 }
-[data-view='larp'] .cover {
+[data-view='engineering'] .cover {
   background: radial-gradient(circle at 50% 40%, #0d1c2e, #04080f);
 }
-.larp-left,
-.larp-right,
-.larp-bottom {
+.engineering-left,
+.engineering-right,
+.engineering-bottom {
   display: flex;
   gap: 8px;
   min-width: 0;
   min-height: 0;
 }
-.larp-left {
+.engineering-left {
   grid-area: left;
   flex-direction: column;
 }
-.larp-right {
+.engineering-right {
   grid-area: right;
   flex-direction: column;
 }
-.larp-bottom {
+.engineering-bottom {
   grid-area: bottom;
 }
-.in-larp figure {
+.in-engineering figure {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
   margin: 0;
+  position: relative;
   border: 1px solid var(--panel-edge);
   background: #070d16;
 }
-.in-larp figure.tall {
+/* The title is a button, and its click area is the whole section (i1.03). */
+[data-view='engineering'] figcaption button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  opacity: 1;
+}
+[data-view='engineering'] figcaption button::after {
+  content: '';
+  position: absolute;
+  z-index: 1; /* above the raw data, which would otherwise catch the click */
+  inset: 0;
+}
+.in-engineering figure:has(button:enabled:hover) {
+  border-color: var(--accent);
+  background: #0c1624;
+}
+.in-engineering figure:has([aria-expanded='true']) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.in-engineering figure:has(button:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+[data-view='engineering'] .picture-detail {
+  position: absolute;
+  z-index: 1;
+  right: 10px;
+  bottom: 10px;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: rgba(10, 18, 29, 0.8);
+}
+.menus-hidden .picture-detail {
+  display: none;
+}
+
+/* An open section: under the picture, in place of the bottom row. */
+.engineering-detail {
+  grid-area: detail;
+  display: none;
+  grid-template: auto minmax(0, 1.2fr) minmax(0, 1fr) / minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-areas: 'head head' 'chart text' 'numbers text';
+  gap: 8px 16px;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--accent);
+  background: #070d16;
+}
+.engineering-open .engineering-detail {
+  display: grid;
+}
+.engineering-open .engineering-bottom {
+  display: none;
+}
+[data-view='engineering'].engineering-open #app {
+  grid-template-rows: minmax(0, 0.62fr) minmax(0, 1fr);
+  grid-template-areas: 'left stage right' 'left detail right';
+}
+.engineering-detail header {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.engineering-detail h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 17px;
+}
+.engineering-detail header button {
+  padding: 4px 10px;
+}
+#engineering-detail-canvas {
+  grid-area: chart;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.detail-numbers {
+  grid-area: numbers;
+  overflow: auto;
+}
+.detail-numbers table {
+  border-collapse: collapse;
+  width: 100%;
+  font: 11.5px/1.35 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  white-space: nowrap;
+}
+.detail-numbers th,
+.detail-numbers td {
+  padding: 1px 0 1px 8px;
+  text-align: right;
+  font-weight: 400;
+}
+.detail-numbers th {
+  color: var(--text-dim);
+}
+.detail-numbers th:first-child {
+  padding-left: 0;
+  text-align: left;
+  color: var(--finger, var(--text-dim));
+}
+.detail-numbers tr:first-child th {
+  position: sticky;
+  top: 0;
+  background: #070d16;
+}
+.detail-text {
+  grid-area: text;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.4;
+  /* A light edge at the bottom while there is more to scroll to. */
+  background:
+    linear-gradient(#070d16 0 0) 0 100% / 100% 14px no-repeat local,
+    linear-gradient(transparent, rgba(191, 226, 255, 0.28)) 0 100% / 100% 12px no-repeat scroll;
+}
+.detail-text h3 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  color: var(--accent);
+}
+.detail-text p {
+  margin: 0 0 8px;
+}
+/* The bend of the joints, the raw data and the status are all numbers: no chart. */
+.engineering-detail:is([data-section='picture'], [data-section='feed'], [data-section='status']) {
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-areas: 'head head' 'numbers text';
+}
+.engineering-detail:is([data-section='picture'], [data-section='feed'], [data-section='status']) #engineering-detail-canvas {
+  display: none;
+}
+.in-engineering figure.tall {
   flex: 1.9;
 }
-.larp-bottom figure:first-child {
+.engineering-bottom figure:first-child {
   flex: 2.2;
 }
-.in-larp figcaption {
+.in-engineering figcaption {
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -859,20 +997,20 @@ body.settings-open:not([data-view='standard']) .panel {
   font-weight: 600;
   white-space: nowrap;
 }
-.in-larp figcaption span {
+.in-engineering figcaption span {
   overflow: hidden;
   text-overflow: ellipsis;
   font: 11.5px/1.4 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   color: var(--text-dim);
 }
-.in-larp canvas {
+.in-engineering canvas {
   flex: 1;
   width: calc(100% - 12px);
   min-height: 0;
   height: 0;
   margin: 0 6px 6px;
 }
-.in-larp pre {
+.in-engineering pre {
   flex: 1;
   height: 0;
   margin: 0 8px 6px;
@@ -882,7 +1020,7 @@ body.settings-open:not([data-view='standard']) .panel {
   color: #a9cbea;
 }
 /* The newest line is at the bottom and always in sight. */
-#larp-feed {
+#engineering-feed {
   display: flex;
   align-items: flex-end;
 }
@@ -926,11 +1064,15 @@ body.settings-open:not([data-view='standard']) .panel {
     aspect-ratio: auto;
     height: 560px;
   }
-  .in-larp figure {
+  .in-engineering figure {
     min-height: 180px;
   }
-  .larp-bottom {
+  .engineering-bottom {
     flex-direction: column;
+  }
+  .engineering-detail {
+    flex: none;
+    height: 520px;
   }
 }
 
