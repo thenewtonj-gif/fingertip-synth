@@ -7,12 +7,15 @@
 
 import type { ViewId } from './view';
 
-export const VIEW_IDS: readonly ViewId[] = ['standard', 'musician', 'medical', 'larp'];
+export const VIEW_IDS: readonly ViewId[] = ['standard', 'musician', 'medical', 'engineering'];
 
-/** The view named in the address (".../#larp"). Without one, Standard. */
+/** Names a view had before, so that old links keep working. */
+const OLD_NAMES = new Map<string, ViewId>([['larp', 'engineering']]); // (i1.02)
+
+/** The view named in the address (".../#engineering"). Without one, Standard. */
 export function viewFromAddress(hash: string): ViewId {
   const name = hash.replace(/^#/, '').toLowerCase();
-  return VIEW_IDS.find((id) => id === name) ?? 'standard';
+  return VIEW_IDS.find((id) => id === name) ?? OLD_NAMES.get(name) ?? 'standard';
 }
 
 /** The next view (or the previous one, with step -1), round and round. */

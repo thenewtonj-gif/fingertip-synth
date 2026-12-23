@@ -98,7 +98,7 @@ import { standardView } from './views/standard';
 import { MusicianView } from './views/musician';
 import type { MedicalTest } from './views/medical';
 import { MedicalView } from './views/medical';
-import { LarpView } from './views/larp';
+import { EngineeringView } from './views/engineering';
 
 // =============================================================================
 //  A. THE CURRENT CHOICES
@@ -1370,7 +1370,7 @@ const panel = new Panel(
 );
 
 // ----- The four views (i1.02): the same instrument, a different screen --------------
-const larpView = new LarpView();
+const engineeringView = new EngineeringView();
 const views = new ViewSwitch(
   [
     standardView,
@@ -1387,7 +1387,7 @@ const views = new ViewSwitch(
       },
       SETTINGS.setupCheck,
     ),
-    larpView,
+    engineeringView,
   ],
   (view) => {
     // Into or out of a view without music: start from silence.
@@ -1480,7 +1480,7 @@ Object.assign(window, {
     recordings,
     reportWindow,
     views,
-    larpDrawingMs: () => larpView.drawingMs,
+    engineeringDrawingMs: () => engineeringView.drawingMs,
     camera: () => camera,
     tracker: () => tracker,
   },

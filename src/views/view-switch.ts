@@ -8,7 +8,7 @@
 //    - full screen (F), and hiding all menus for filming (H)
 //    - the Settings button, which opens the control panel in the other views
 //
-//  The open view is written in the page address (".../#larp"), so a reload
+//  The open view is written in the page address (".../#engineering"), so a reload
 //  keeps it and a link can open a view directly.
 // =============================================================================
 

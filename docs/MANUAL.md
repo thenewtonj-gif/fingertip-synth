@@ -21,11 +21,19 @@ The same instrument with four screens. Switch with the buttons at the top or
 | Standard | everything | the control panel described below |
 | Musician | playing for others | the chord in large type, key, beat, loop layers, and one row of controls |
 | Medical | the hand tests | checklist per patient ID, instructions, live joint angles, camera check. The hands are silent except in the steadiness test |
-| Larp | showing off | every number is measured, none is made up. Distances in cm are estimates for a typical hand |
+| Engineering | seeing all the data | click a section for more. Every number is measured, none is made up. Distances in cm are estimates for a typical hand |
 
 **Settings** opens the other controls in the last three. **F** is full screen
 and **H** hides the menus. The code is in `src/views/`; `view.ts` explains how
 to add a view.
+
+**Engineering, section by section (i1.03).** Click any section, or *About this
+picture*, and it opens under the camera picture: a bigger live chart, a table of
+its numbers, what it shows, how it is measured and what it can't tell you. You
+can keep playing meanwhile. Click it again, or press **Esc**, to close it; a
+second **Esc** stops all sound. The texts and tables are in
+`src/views/engineering-details.ts`. This view was called Larp in i1.02, and old
+`#larp` links still open it.
 
 **Note names (i1.02).** One key on the piano can have two names. *Note names*
 chooses between the name the key and scale ask for (Eb in C minor, E# in F#

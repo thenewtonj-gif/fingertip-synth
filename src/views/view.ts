@@ -3,7 +3,7 @@
 // =============================================================================
 //  WHAT A VIEW IS
 //    The same instrument with a different screen around it: Standard,
-//    Musician, Medical and Larp. A view chooses what is drawn and where the
+//    Musician, Medical and Engineering. A view chooses what is drawn and where the
 //    controls sit. It never changes the notes, the tests or the recordings.
 //
 //  HOW A VIEW IS MADE (three small parts)
@@ -25,7 +25,7 @@ import type { TestView } from '../measure/guided-test';
 import type { TestChoice } from '../ui/controls';
 import type { VisualSettings } from '../visuals/overlay';
 
-export type ViewId = 'standard' | 'musician' | 'medical' | 'larp';
+export type ViewId = 'standard' | 'musician' | 'medical' | 'engineering';
 
 /** Everything a view can show about the present moment. Made by main.ts for every camera frame. */
 export type Moment = {
