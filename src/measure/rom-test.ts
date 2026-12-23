@@ -287,6 +287,7 @@ export class RomTest implements GuidedTest {
       taskCount,
       lines: step.kind === 'task' ? this.liveLines(step.task) : [],
       missing: this.missing,
+      hands: SIDES,
     };
   }
 

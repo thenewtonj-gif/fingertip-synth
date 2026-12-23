@@ -92,6 +92,7 @@ export function stepKey(key: KeyName, step: number): KeyName {
 
 const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const LETTERS = 'CDEFGAB';
 
 /** How many half steps each note letter is above C. */
 const LETTER_HALF_STEPS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -100,15 +101,98 @@ const LETTER_HALF_STEPS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7
 const FLAT_KEYS: readonly KeyName[] = ['F', 'Bb', 'Eb', 'Ab', 'Db'];
 
 /**
+ * ENHARMONIC SPELLINGS (i1.02). One piano key can have two names: C# and Db
+ * sound the same. Which one is shown (the "Note names" menu):
+ *   'key'     the one a musician would write in this key and scale: Eb in
+ *             C minor, D# in E major, even E# in F# major
+ *   'sharps'  always C#        'flats'  always Db
+ *   'both'    C#/Db
+ */
+export type Spelling = 'key' | 'sharps' | 'flats' | 'both';
+export const SPELLINGS: readonly { id: Spelling; name: string }[] = [
+  { id: 'key', name: 'As the key writes them' },
+  { id: 'both', name: 'Both: C#/Db' },
+  { id: 'sharps', name: 'Sharps: C#' },
+  { id: 'flats', name: 'Flats: Db' },
+];
+
+/** The spelling in use, and the scale it follows. One for the whole app, because names are made in many places. */
+let spelling: Spelling = 'key';
+let spellingScale: ScaleName | null = null;
+
+export function setSpelling(newSpelling: Spelling, scale: ScaleName | null): void {
+  spelling = newSpelling;
+  spellingScale = scale;
+}
+
+/**
+ * The twelve note names as written in a key and scale. The seven notes of a
+ * scale use the seven letters once each (that is why F# major has an E#, not
+ * an F). If the key's own name would need double sharps or flats, its other
+ * name is used: "Db minor" is written as C# minor.
+ */
+export function namesInKey(key: KeyName, scale: ScaleName): string[] {
+  const steps: readonly number[] = SCALES[scale];
+  // Shorter and longer scales are written like the seven-note scale they come from.
+  const minor = steps.includes(3) && !steps.includes(4);
+  const seven: readonly number[] = steps.length === 7 ? steps : minor ? SCALES.minor : SCALES.major;
+  const root = keyToPitchClass(key);
+
+  let best: { names: Map<number, string>; accidentals: number; flats: boolean } | null = null;
+  for (const tonic of new Set([key, FLAT_NAMES[root], SHARP_NAMES[root]])) {
+    const names = new Map<number, string>();
+    let accidentals = 0;
+    let flats = false;
+    let writable = true;
+    seven.forEach((halfSteps, i) => {
+      const letter = LETTERS[(LETTERS.indexOf(tonic[0]) + i) % 7];
+      const pitch = wrap(root + halfSteps, 12);
+      const shift = wrap(pitch - LETTER_HALF_STEPS[letter] + 6, 12) - 6; // -1 = flat, +1 = sharp
+      if (Math.abs(shift) > 1) writable = false;
+      if (shift < 0) flats = true;
+      accidentals += Math.abs(shift);
+      names.set(pitch, letter + (shift > 0 ? '#' : shift < 0 ? 'b' : ''));
+    });
+    if (writable && (!best || accidentals < best.accidentals)) best = { names, accidentals, flats };
+  }
+  const flats = best ? best.flats : FLAT_KEYS.includes(key);
+  // Notes outside the scale take sharps or flats, like the notes inside it.
+  return (flats ? FLAT_NAMES : SHARP_NAMES).map((plain, pitch) => best?.names.get(pitch) ?? plain);
+}
+
+/**
+ * The other name of a note or chord: "C#" -> "Db", "Bbm7" -> "A#m7", "E#" -> "F".
+ * null for plain C, D, E ..., which need no second name.
+ */
+export function otherSpelling(name: string): string | null {
+  const match = /^([A-G])([#b])(.*)$/.exec(name);
+  if (!match) return null;
+  const [, letter, accidental, rest] = match;
+  const pitch = wrap(LETTER_HALF_STEPS[letter] + (accidental === '#' ? 1 : -1), 12);
+  return (accidental === '#' ? FLAT_NAMES : SHARP_NAMES)[pitch] + rest;
+}
+
+/** A pitch class (0 = C ... 11 = B) in the spelling in use, without the octave. */
+function pitchName(pitch: number, key: KeyName): string {
+  if (spelling === 'sharps') return SHARP_NAMES[pitch];
+  if (spelling === 'flats') return FLAT_NAMES[pitch];
+  if (spellingScale) return namesInKey(key, spellingScale)[pitch];
+  return (FLAT_KEYS.includes(key) ? FLAT_NAMES : SHARP_NAMES)[pitch];
+}
+
+/**
  * The name of a note for the screen, e.g. 61 -> "C#4" (or "Db4" in a flat key).
  * @param midi  the note number (rounded to the nearest whole note)
  * @param key   the current key, used only to choose between sharps and flats
  */
 export function midiToNoteName(midi: number, key: KeyName = 'C'): string {
   const whole = Math.round(midi);
-  const names = FLAT_KEYS.includes(key) ? FLAT_NAMES : SHARP_NAMES;
-  const octave = Math.floor(whole / 12) - 1; // MIDI 60 is C4
-  return `${names[wrap(whole, 12)]}${octave}`;
+  const name = pitchName(wrap(whole, 12), key);
+  // The octave number goes with the LETTER: Cb4 is the key just below C4, and B#3 is C4 itself.
+  const natural = whole - (name[1] === '#' ? 1 : name[1] === 'b' ? -1 : 0);
+  const octave = Math.floor(natural / 12) - 1; // MIDI 60 is C4
+  const other = spelling === 'both' ? otherSpelling(name) : null;
+  return `${name}${other ? `/${other}` : ''}${octave}`;
 }
 
 /**
@@ -312,8 +396,10 @@ export function nameChord(midis: readonly number[], key: KeyName = 'C'): ChordNa
       const same = shape.halfSteps.length === above.length && shape.halfSteps.every((h, i) => h === above[i]);
       if (same) {
         // Name the root the way this key spells it (Bb in F major, A# in B major).
-        const rootName = midiToNoteName(root + 60, key).replace(/-?\d+$/, '');
-        return { name: rootName + shape.suffix, root, suffix: shape.suffix, size: pitchClasses.length };
+        const rootName = pitchName(root, key);
+        // Both spellings, in brackets: a slash would look like a chord with another bass note.
+        const other = spelling === 'both' ? otherSpelling(rootName + shape.suffix) : null;
+        return { name: rootName + shape.suffix + (other ? ` (${other})` : ''), root, suffix: shape.suffix, size: pitchClasses.length };
       }
     }
   }

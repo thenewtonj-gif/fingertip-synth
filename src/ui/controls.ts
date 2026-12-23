@@ -21,7 +21,8 @@
 
 import type { Controls, Side } from '../types';
 import { isOn } from '../types';
-import type { KeyName, ScaleName } from '../music/theory';
+import type { KeyName, ScaleName, Spelling } from '../music/theory';
+import { SPELLINGS, otherSpelling } from '../music/theory';
 import type { CheckResult } from '../measure/setup-check';
 
 // -----------------------------------------------------------------------------
@@ -49,6 +50,8 @@ export type PanelState = {
   playingHand: Side;
   key: KeyName;
   scale: ScaleName;
+  /** How notes with two names are written (i1.02). */
+  spelling: Spelling;
   layoutId: string;
   columns: number;
   soundId: string;
@@ -96,6 +99,8 @@ export type PanelHandlers = {
   onPlayingHand(side: Side): void;
   onKey(key: KeyName): void;
   onScale(scale: ScaleName): void;
+  /** The "Note names" menu changed (i1.02). */
+  onSpelling(spelling: Spelling): void;
   onLayout(id: string): void;
   onColumns(columns: number): void;
   onSound(id: string): void;
@@ -149,6 +154,10 @@ export type PanelHandlers = {
   onLoopUndo(): void;
   /** "Open reports" (or the O key): the window with all recordings and their reports (i1.00). */
   onReports(): void;
+  /** The V, F and H keys: next view, full screen, hide the menus (i1.02, views/view-switch.ts). */
+  onStepView(step: 1 | -1): void;
+  onFullScreen(): void;
+  onHideMenus(): void;
 };
 
 /** The guided tests in the Test menu (v0.9). */
@@ -208,6 +217,7 @@ export class Panel {
   private playingHandSelect = find<HTMLSelectElement>('playing-hand-select');
   private keySelect = find<HTMLSelectElement>('key-select');
   private scaleSelect = find<HTMLSelectElement>('scale-select');
+  private spellingSelect = find<HTMLSelectElement>('spelling-select');
   private layoutSelect = find<HTMLSelectElement>('layout-select');
   private columnsInput = find<HTMLInputElement>('columns-input');
   private columnsValue = find<HTMLOutputElement>('columns-value');
@@ -281,8 +291,10 @@ export class Panel {
     fillMenu(this.mappingSelect, choices.mappings);
     fillMenu(this.layoutSelect, choices.layouts);
     fillMenu(this.soundSelect, choices.sounds);
-    fillMenu(this.keySelect, choices.keys.map((key) => ({ id: key, name: key })));
+    fillMenu(this.keySelect, choices.keys.map((key) => ({ id: key, name: [key, otherSpelling(key)].filter(Boolean).join(' / ') })));
     fillMenu(this.scaleSelect, choices.scales.map((scale) => ({ id: scale, name: scale })));
+
+    fillMenu(this.spellingSelect, [...SPELLINGS]);
 
     // ----- page -> instrument: report what the user does ------------------------
     // "addEventListener('change', ...)" means: run this function whenever the
@@ -292,6 +304,7 @@ export class Panel {
     this.playingHandSelect.addEventListener('change', () => handlers.onPlayingHand(this.playingHandSelect.value as Side));
     this.keySelect.addEventListener('change', () => handlers.onKey(this.keySelect.value as KeyName));
     this.scaleSelect.addEventListener('change', () => handlers.onScale(this.scaleSelect.value as ScaleName));
+    this.spellingSelect.addEventListener('change', () => handlers.onSpelling(this.spellingSelect.value as Spelling));
     this.layoutSelect.addEventListener('change', () => handlers.onLayout(this.layoutSelect.value));
     this.columnsInput.addEventListener('input', () => handlers.onColumns(Number(this.columnsInput.value)));
     this.soundSelect.addEventListener('change', () => handlers.onSound(this.soundSelect.value));
@@ -371,6 +384,9 @@ export class Panel {
       else if (key === 's' && !event.repeat) handlers.onLoopPlay();
       else if (key === 'u' && !event.repeat) handlers.onLoopUndo();
       else if (key === 'o') handlers.onReports();
+      else if (key === 'v' && !event.repeat) handlers.onStepView(event.shiftKey ? -1 : 1);
+      else if (key === 'f' && !event.repeat) handlers.onFullScreen();
+      else if (key === 'h' && !event.repeat) handlers.onHideMenus();
       else if (key === 'escape') handlers.onPanic();
       else if (['1', '2', '3', '4', '5', '6', '7', '8', '9'].includes(key)) {
         // Number keys pick a way of playing: 1 = first in the menu, and so on.
@@ -383,6 +399,7 @@ export class Panel {
   /** Flip a checkbox from the keyboard and report it like a click would. */
   private flipToggle(name: ToggleName, handlers: PanelHandlers): void {
     const box = this.toggles[name];
+    if (box.disabled) return; // the open view decides this one
     box.checked = !box.checked;
     handlers.onToggle(name, box.checked);
   }
@@ -402,6 +419,7 @@ export class Panel {
     this.playingHandSelect.value = state.playingHand;
     this.keySelect.value = state.key;
     this.scaleSelect.value = state.scale;
+    this.spellingSelect.value = state.spelling;
     this.layoutSelect.value = state.layoutId;
     this.columnsInput.value = String(state.columns);
     this.columnsValue.textContent = String(state.columns);
@@ -434,7 +452,16 @@ export class Panel {
           ? 'Greyed out: your control hand steers these in this way of playing.'
           : 'A greyed slider is steered by your control hand in this way of playing.';
 
-    this.numbers.hidden = !state.showNumbers;
+    this.numbers.hidden = !state.showNumbers || this.toggles.showNumbers.disabled;
+  }
+
+  /** Grey out the check boxes that the open view decides itself. (i1.02) */
+  setFixedToggles(names: readonly string[]): void {
+    for (const name of Object.keys(this.toggles) as ToggleName[]) {
+      const fixed = names.includes(name);
+      this.toggles[name].disabled = fixed;
+      this.toggles[name].closest('label')!.title = fixed ? 'This view decides it. Change it in the Standard view.' : '';
+    }
   }
 
   /**
@@ -546,6 +573,12 @@ export class Panel {
     this.readyButton.disabled = running !== 'rhythm';
     this.recordButton.disabled = running !== null;
     this.reportsButton.disabled = running !== null;
+  }
+
+  /** Pick a test in the Test menu from elsewhere (the Medical view starts tests itself). (i1.02) */
+  setChosenTest(test: TestChoice): void {
+    this.testSelect.value = test;
+    this.showTempo();
   }
 
   /** Light the Ready button while the rhythm test waits for it. */

@@ -73,6 +73,8 @@ export type Scene = {
   theremins?: ThereminView[];
   /** Optional (v0.7): true = do not draw the keyboard (no hand plays it). */
   hideKeyboard?: boolean;
+  /** Optional (i1.02): extra drawing by the open view, over the trails and under the hands. */
+  underHands?: (ctx: CanvasRenderingContext2D) => void;
   /** Optional (v0.6): a guided test's instructions, countdown and live numbers. The keyboard is hidden meanwhile. */
   measurement?: RomView;
 };
@@ -150,6 +152,7 @@ export class Overlay {
 
     this.updateTrails(frame.hands, settings.trailLength);
     if (settings.showTrails) this.drawTrails();
+    scene.underHands?.(ctx);
 
     for (const side of SIDES) {
       const hand = frame.hands[side];
@@ -456,12 +459,24 @@ export class Overlay {
         // Note name, near the bottom of the cell. (Chord names are bigger and
         // sit in the middle of their zone, so each clearly belongs to its row.)
         const isChordCell = layout.settings.labels === 'chords';
-        const fontSize = isChordCell ? Math.max(12, Math.min(w * 0.3, H * 0.05)) : Math.max(9, Math.min(w * 0.36, H * 0.03));
-        ctx.font = `${cell.isTonic ? '700' : '400'} ${fontSize}px system-ui, sans-serif`;
+        let fontSize = isChordCell ? Math.max(12, Math.min(w * 0.3, H * 0.05)) : Math.max(9, Math.min(w * 0.36, H * 0.03));
+        const font = () => `${cell.isTonic ? '700' : '400'} ${fontSize}px system-ui, sans-serif`;
+        ctx.font = font();
+        // Both spellings, "C#m (Dbm)", go on two lines. A name too long for its cell is made smaller. (i1.02)
+        const [name, second] = isChordCell ? cell.label.split(' (') : [cell.label];
+        const tooWide = ctx.measureText(name).width / (w * 0.94);
+        if (tooWide > 1) {
+          fontSize /= tooWide;
+          ctx.font = font();
+        }
         ctx.textAlign = 'center';
         ctx.textBaseline = isChordCell ? 'middle' : 'alphabetic';
         ctx.fillStyle = cell.inScale ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.4)';
-        ctx.fillText(cell.label, x + w / 2, isChordCell ? y + h / 2 : y + h - fontSize * 0.5);
+        ctx.fillText(name, x + w / 2, isChordCell ? y + h / 2 : y + h - fontSize * 0.5);
+        if (second) {
+          ctx.font = `400 ${fontSize * 0.7}px system-ui, sans-serif`;
+          ctx.fillText(second.replace(')', ''), x + w / 2, y + h / 2 + fontSize);
+        }
 
         // Small caption near the top (the Roman numeral of a chord cell).
         if (cell.caption) {

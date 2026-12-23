@@ -104,6 +104,15 @@ const COLOUR_CEILING_HZ = 4500;
 //  What you get back from createSynth()
 // -----------------------------------------------------------------------------
 
+/** The sound of this moment, for drawing (i1.02). */
+export type Listening = {
+  /** The wave: the latest samples, about -1..1. */
+  wave: Float32Array;
+  /** The spectrum in dB, from 0 Hz in even steps up to half the sample rate. */
+  spectrum: Float32Array;
+  sampleRate: number;
+};
+
 export type Synth = {
   /** Play this frame's notes and apply this frame's control values. */
   apply(voices: VoiceCommand[], controls: Controls): void;
@@ -134,6 +143,8 @@ export type Synth = {
   click(atPerfMs: number, accent: boolean): void;
   /** How loud the output is right now, 0..1, for a level meter on screen. */
   getLevel(): number;
+  /** The wave and spectrum of what is heard right now. The two lists are reused by the next call. (i1.02) */
+  listen(): Listening;
   /**
    * Where the drums and the looper plug in (v0.10, synth/band.ts):
    * `instrument` carries everything you play, with its room but before the
@@ -168,6 +179,9 @@ export async function createSynth(firstPreset: SoundPreset, settings: SynthSetti
   const limiter = new Tone.Limiter(-2).toDestination(); // safety net against harsh overload
   const meter = new Tone.Meter({ normalRange: true, smoothing: 0.7 }); // only measures, for the on-screen meter
   limiter.connect(meter);
+
+  // For drawing the sound (i1.02). Made on first use, so nobody pays for it who does not look.
+  let ear: { analyser: AnalyserNode; wave: Float32Array<ArrayBuffer>; spectrum: Float32Array<ArrayBuffer> } | null = null;
 
   const volume = new Tone.Gain(1).connect(limiter); //    the volume slider
   const instrument = new Tone.Gain(1).connect(volume); // all you play meets here; the looper listens in (v0.10)
@@ -492,6 +506,19 @@ export async function createSynth(firstPreset: SoundPreset, settings: SynthSetti
     getLevel() {
       const value = meter.getValue();
       return Array.isArray(value) ? value[0] : value;
+    },
+
+    listen() {
+      if (!ear) {
+        const analyser = Tone.getContext().createAnalyser();
+        analyser.fftSize = 4096;
+        analyser.smoothingTimeConstant = 0.6;
+        limiter.connect(analyser);
+        ear = { analyser, wave: new Float32Array(analyser.fftSize), spectrum: new Float32Array(analyser.frequencyBinCount) };
+      }
+      ear.analyser.getFloatTimeDomainData(ear.wave);
+      ear.analyser.getFloatFrequencyData(ear.spectrum);
+      return { wave: ear.wave, spectrum: ear.spectrum, sampleRate: Tone.getContext().sampleRate };
     },
 
     getSound() {
