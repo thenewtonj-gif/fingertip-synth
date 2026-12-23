@@ -27,8 +27,9 @@
    Taps are found from the camera, 30 times a second on most laptops, so very
    fast tapping (above about 6 per second) can lose taps, and each tap's time
    is known to about 1/60 s. Good for COMPARING: left with right, today with
-   last month. Not a diagnosis. For orientation, healthy adults usually tap
-   about 4 to 6 times a second with a steady size; in Parkinson's disease the
+   last month. Not a diagnosis. For orientation, 83 healthy adults who tapped
+   fast and wide like this made about 3 taps a second, most of them 1 to 5
+   (Kwon 2022, doi.org/10.3233/THC-228011); in Parkinson's disease the
    taps are often slower and shrink as the test goes on.
 ===============================================================================
 """

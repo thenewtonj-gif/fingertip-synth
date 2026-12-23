@@ -672,6 +672,9 @@ button.recording {
 .paper .results th:first-child {
   padding-left: 0;
 }
+.paper .results td {
+  white-space: nowrap;
+}
 .person-head {
   display: flex;
   align-items: baseline;
@@ -693,6 +696,42 @@ button.recording {
   padding: 3px 9px;
 }
 
+/* ----- The big picture: one card per test ----- */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+.card {
+  padding: 12px 16px;
+  border: 1px solid #e4e3df;
+  border-radius: 8px;
+}
+.paper .card h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 4px;
+}
+.paper .card h2 .hint {
+  font-weight: 400;
+}
+.paper .card table {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.paper .card td,
+.paper .card th {
+  padding: 3px 0 3px 10px;
+}
+.paper .card th:first-child {
+  padding-left: 0;
+}
+.card .chart figcaption {
+  font-size: 12.5px;
+}
+
 /* ----- Charts ----- */
 .charts {
   display: grid;
@@ -705,6 +744,18 @@ button.recording {
   margin: 0;
   max-width: 560px;
   break-inside: avoid;
+}
+.chart.wide {
+  max-width: none;
+  grid-column: 1 / -1;
+}
+.chart-legend i.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.chart-legend i.outlined {
+  border: 1px solid #cfd6cb;
 }
 .chart figcaption {
   font-weight: 600;
@@ -786,8 +837,38 @@ button.recording {
   .paper {
     padding: 0;
   }
-  .charts {
+  .charts,
+  .cards {
     grid-template-columns: 1fr 1fr;
+  }
+  /* The big picture: all tests on the first page, the normal ranges on the second. */
+  .cards {
+    gap: 8px;
+    margin: 6px 0;
+    font-size: 11.5px;
+    line-height: 1.35;
+    break-after: page;
+  }
+  .card {
+    padding: 6px 10px;
+  }
+  .paper .card h2 {
+    font-size: 13px;
+  }
+  .card .chart svg {
+    width: 68%;
+    margin: 0 auto;
+  }
+  .paper .card table {
+    margin-bottom: 4px;
+    font-size: 11px;
+  }
+  .paper .card td,
+  .paper .card th {
+    padding: 1px 0 1px 8px;
+  }
+  .paper section.small-print {
+    break-inside: auto;
   }
   .paper section,
   .paper tr {

@@ -60,7 +60,7 @@ export type LeftOut = { test: string; date: string; time: string; reason: string
 
 // ----- The main numbers of each test -----------------------------------------------
 
-type Lookup = (task: string | null, measure: string) => number;
+export type Lookup = (task: string | null, measure: string) => number;
 export type Measure = {
   key: string;
   label: string;
@@ -112,7 +112,7 @@ export const MEASURES: Record<string, Measure[]> = {
 };
 
 /** Look up one number of one hand. The task null means "whichever task it was". */
-function lookup(entry: HistoryEntry, hand: Side): Lookup {
+export function lookup(entry: Pick<HistoryEntry, 'rows'>, hand: Side): Lookup {
   return (task, measure) => {
     const row = entry.rows.find((r) => r.hand === hand && (task === null || r.task === task) && (r.statistic ? `${r.measure}.${r.statistic}` : r.measure) === measure);
     return row?.value ?? NaN;
@@ -172,10 +172,10 @@ export function compare(days: Day[], signed = false): Comparison {
 
 // ----- The report ------------------------------------------------------------------------
 
-type Group = { title: string; test: string; condition: string; entries: HistoryEntry[] };
+export type Group = { title: string; test: string; condition: string; entries: HistoryEntry[] };
 
 /** Tests that may be compared with each other, in the order of the report list. */
-function groupsOf(entries: HistoryEntry[]): Group[] {
+export function groupsOf(entries: HistoryEntry[]): Group[] {
   const groups = new Map<string, Group>();
   for (const entry of entries) {
     const key = `${entry.test}|${entry.condition}`;
@@ -186,8 +186,44 @@ function groupsOf(entries: HistoryEntry[]): Group[] {
   return [...groups.values()].sort((a, b) => order(a) - order(b) || a.condition.localeCompare(b.condition, undefined, { numeric: true }));
 }
 
-const datesOf = (entries: HistoryEntry[]): string[] => [...new Set(entries.map((e) => e.date))].sort();
-const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const datesOf = (entries: HistoryEntry[]): string[] => [...new Set(entries.map((e) => e.date))].sort();
+export const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** One number of one hand over the days, and how the newest day compares. */
+type Followed = { measure: Measure; hand: Side; days: Day[]; compared: Comparison; usual: string; lastDate: string; stale: boolean };
+
+function follow(group: Group): Followed[] {
+  const newest = datesOf(group.entries).at(-1)!;
+  return (MEASURES[group.test] ?? []).flatMap((measure) =>
+    SIDES.flatMap((hand): Followed[] => {
+      const days = dayAverages(group.entries, measure, hand);
+      if (!days.length) return [];
+      const compared = compare(days, measure.signed);
+      const usual = compared.range ? `${show(compared.range[0], measure.decimals)} to ${show(compared.range[1], measure.decimals)}` : '-';
+      const lastDate = days[days.length - 1].date;
+      return [{ measure, hand, days, compared, usual, lastDate, stale: lastDate !== newest }];
+    }),
+  );
+}
+
+/** What changed, in sentences: jumps on the newest day, and steady slopes over all days. `mainOnly` leaves out the detail numbers. */
+export function changesIn(entries: HistoryEntry[], mainOnly = false): { jumps: string[]; slopes: string[]; enoughDays: boolean } {
+  const jumps: string[] = [];
+  const slopes: string[] = [];
+  const groups = groupsOf(entries);
+  for (const group of groups) {
+    for (const { measure: m, hand, compared: c, usual, stale } of follow(group)) {
+      if (mainOnly && m.tableOnly) continue;
+      const what = `${group.title}, ${m.label.toLowerCase()}, ${hand} hand`;
+      if (c.outside && !stale) jumps.push(`${what}: ${show(c.latest, m.decimals)} ${m.unit}, ${c.outside} the usual ${usual} (${c.outside === 'above' ? m.up : m.down}).`);
+      if (c.trend) slopes.push(`${what}: from ${show(c.first, m.decimals)} to ${show(c.latest, m.decimals)} ${m.unit} (${c.trend === 'rising' ? m.up : m.down}).`);
+    }
+  }
+  return { jumps, slopes, enoughDays: groups.some((g) => datesOf(g.entries).length > MIN_EARLIER_DAYS) };
+}
+
+export const BY_CHANCE = 'Each of these can also happen by chance, about 1 time in 20 per number. Look for changes that repeat.';
+const DAYS_NEEDED = `Not known yet: this needs the same test on at least ${MIN_EARLIER_DAYS + 1} days.`;
 
 export function makeHistory(entries: HistoryEntry[], leftOut: LeftOut[] = []): Report {
   const title = 'History';
@@ -198,30 +234,19 @@ export function makeHistory(entries: HistoryEntry[], leftOut: LeftOut[] = []): R
   const summary = [`${plural(entries.length, 'test')} on ${plural(dates.length, 'day')}, ${longDate(dates[0])}${dates.length > 1 ? ` to ${longDate(dates[dates.length - 1])}` : ''}.`];
   if (dates.length === 1) summary.push('Change can be shown once there are tests on a second day.');
 
-  const jumps: string[] = [];
-  const slopes: string[] = [];
+  const { jumps, slopes, enoughDays } = changesIn(entries);
   const groupBlocks: Block[] = [];
-  const groups = groupsOf(entries);
-  for (const group of groups) {
-    const newest = datesOf(group.entries).at(-1)!;
+  for (const group of groupsOf(entries)) {
+    const followed = follow(group);
     const tableRows: string[][] = [];
     const charts: Chart[] = [];
     for (const m of MEASURES[group.test] ?? []) {
       const series: LineSeries[] = [];
-      for (const hand of SIDES) {
-        const days = dayAverages(group.entries, m, hand);
-        if (!days.length) continue;
-        const c = compare(days, m.signed);
+      for (const { hand, days, compared: c, usual, lastDate, stale } of followed.filter((f) => f.measure === m)) {
         const change = c.latest - c.first;
-        const usual = c.range ? `${show(c.range[0], m.decimals)} to ${show(c.range[1], m.decimals)}` : '-';
-        const lastDate = days[days.length - 1].date;
-        const stale = lastDate !== newest;
         const marks = [c.outside && `${c.outside} usual`, c.trend, stale && `latest is from ${longDate(lastDate)}`].filter(Boolean).join(', ');
         const changeText = show(change, m.decimals);
         tableRows.push([`${m.label} (${m.unit})`, capital(hand), show(c.first, m.decimals), show(c.latest, m.decimals), days.length > 1 ? (Number(changeText) > 0 ? `+${changeText}` : changeText) : '-', usual, marks]);
-        const what = `${group.title}, ${m.label.toLowerCase()}, ${hand} hand`;
-        if (c.outside && !stale) jumps.push(`${what}: ${show(c.latest, m.decimals)} ${m.unit}, ${c.outside} the usual ${usual} (${c.outside === 'above' ? m.up : m.down}).`);
-        if (c.trend) slopes.push(`${what}: from ${show(c.first, m.decimals)} to ${show(c.latest, m.decimals)} ${m.unit} (${c.trend === 'rising' ? m.up : m.down}).`);
         series.push({ name: `${hand} hand`, side: hand, style: 'both', points: days.map((d): [number, number] => [dayNumber(d.date), d.value]), usual: c.range });
       }
       if (series.length && !m.tableOnly) {
@@ -245,12 +270,11 @@ export function makeHistory(entries: HistoryEntry[], leftOut: LeftOut[] = []): R
     if (tableRows.length) groupBlocks.push({ kind: 'table', columns: ['', 'Hand', 'First', 'Latest', 'Change', 'Usual range', ''], rows: tableRows });
   }
 
-  const enough = groups.some((g) => datesOf(g.entries).length > MIN_EARLIER_DAYS);
   const blocks: Block[] = [
-    { kind: 'text', title: 'Outside the usual range on the newest day', lines: jumps.length ? jumps : [enough ? 'Nothing.' : `Not known yet: this needs the same test on at least ${MIN_EARLIER_DAYS + 1} days.`] },
+    { kind: 'text', title: 'Outside the usual range on the newest day', lines: jumps.length ? jumps : [enoughDays ? 'Nothing.' : DAYS_NEEDED] },
   ];
   if (slopes.length) blocks.push({ kind: 'text', title: 'Steady change over all days', lines: slopes });
-  if (jumps.length || slopes.length) blocks.push({ kind: 'text', lines: ['Each of these can also happen by chance, about 1 time in 20 per number. Look for changes that repeat.'] });
+  if (jumps.length || slopes.length) blocks.push({ kind: 'text', lines: [BY_CHANCE] });
   const checks = thingsToCheck(entries);
   if (checks.length) blocks.push({ kind: 'text', title: 'Check these', lines: checks, tone: 'warning' });
   blocks.push(...groupBlocks, ...notUsed);
