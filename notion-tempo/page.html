@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Conduct Notion (test)</title>
+<style>
+  :root { color-scheme: dark; font: 15px/1.5 system-ui, sans-serif; background: #15171c; color: #e8e6e1; }
+  body { max-width: 640px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 24px 0 6px; }
+  p { margin: 4px 0; }
+  .stage { position: relative; margin: 12px 0; background: #0c0d10; border-radius: 8px; overflow: hidden; }
+  canvas { display: block; width: 100%; }
+  video { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  #lamp { position: absolute; top: 12px; right: 12px; width: 56px; height: 56px; border-radius: 50%; background: #ffbe3c; opacity: .12; }
+  .tempo { position: absolute; left: 14px; bottom: 8px; font-size: 40px; font-weight: 600; text-shadow: 0 1px 6px #000; }
+  .tempo small { font-size: 15px; font-weight: 400; }
+  button, select { font: inherit; color: inherit; background: #2a2e38; border: 1px solid #454b59; border-radius: 6px; padding: 6px 12px; }
+  button:disabled { opacity: .45; }
+  #start { background: #ffbe3c; color: #1a1408; border-color: #ffbe3c; font-weight: 600; }
+  .problem, #covered { color: #ff9d8a; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 6px 0; }
+  dt { color: #a9adb8; } dd { margin: 0; font-variant-numeric: tabular-nums; }
+  label { display: block; margin: 8px 0; } input[type=range] { width: 100%; accent-color: #ffbe3c; }
+  .note { color: #a9adb8; font-size: 13px; }
+  pre { white-space: pre-wrap; background: #0c0d10; padding: 10px; border-radius: 6px; }
+  [hidden] { display: none !important; }
+</style>
+<h1>Conduct Notion</h1>
+<p id="status">Works in Google Chrome. Your camera picture stays on this computer.</p>
+<div class="stage">
+  <canvas id="picture" width="640" height="360"></canvas>
+  <video id="video" muted playsinline></video>
+  <div id="lamp"></div>
+  <div class="tempo"><span id="bpm">–</span> <small>beats a minute</small></div>
+</div>
+<button id="start">Start camera</button>
+<label><input type="checkbox" id="click" checked> Click on every beat (turn this off once Notion is playing)</label>
+<p id="covered" hidden>Tracking paused at least once. Chrome stops the camera when this window is fully covered, so keep it beside Notion.</p>
+
+<h2>Notion</h2>
+<button id="connect">Connect MIDI</button> <select id="ports" hidden aria-label="MIDI port"></select>
+<button id="test" disabled>Send one beat</button>
+<p id="midi-status">Chrome will ask to use MIDI devices. Click Allow.</p>
+<label><input type="checkbox" id="send" checked> Send my beats to Notion</label>
+<details><summary>Setup, once</summary>
+  <ol>
+    <li>On the Mac, open <b>Audio MIDI Setup</b>. Choose Window, then Show MIDI Studio. Double-click <b>IAC Driver</b>, tick <b>Device is online</b> and click Apply.</li>
+    <li>In Notion's preferences, on the MIDI tab, set <b>MIDI Input</b> to the IAC Driver and leave <b>NTempo Channel</b> on 1.</li>
+    <li>Open a score and press <b>Shift + Enter</b> for NTempo mode. The green marker gets a double edge when Notion is ready for the first beat.</li>
+  </ol>
+</details>
+
+<h2>Delay</h2>
+<dl>
+  <dt>Note sent</dt><dd><span id="bottom">–</span> the bottom of your stroke</dd>
+  <dt>Camera picture to note</dt><dd id="processing">–</dd>
+  <dt>Camera pictures</dt><dd id="fps">–</dd>
+  <dt>Beats so far</dt><dd id="beats">0</dd>
+</dl>
+<p class="note">Notion's own time to make the sound comes on top and cannot be measured here.</p>
+<button id="copy">Copy my results</button>
+<pre id="copied" hidden></pre>
+
+<h2>Adjust</h2>
+<label>Beat earlier: if the music feels behind your hand, move right
+  <input type="range" id="early" min="0" max="0.8" step="0.1" value="0.4"></label>
+<label>Stroke size: if small movements set off beats, move right
+  <input type="range" id="stroke" min="0.2" max="1.5" step="0.1" value="0.5"></label>
+<!--PACKS-->
+<script><!--CODE--></script>
+</html>

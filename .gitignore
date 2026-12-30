@@ -28,3 +28,6 @@ analysis/sessions/*
 
 # Histories of real people, if you choose to write them in here (--out)
 analysis/fingertip-history
+
+# The packed Notion tempo test (node notion-tempo/build.mjs)
+dist-notion-tempo
