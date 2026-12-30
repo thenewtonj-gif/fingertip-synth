@@ -1,4 +1,6 @@
-# Fingertip Synth
+# Caprice
+
+(Called Fingertip Synth until i1.06. The web address and this repository keep the old name.)
 
 An instrument you play with your ten fingertips in front of a webcam.
 
@@ -15,7 +17,7 @@ normal ranges from published studies (**Reports**, then **Big picture**). They a
 webcam, for fun and for comparing. **They are not a diagnosis, and this is not
 a medical device.**
 
-This is web version **i1.06**. The full guide to playing, settings and code is
+This is web version **i1.07**. The full guide to playing, settings and code is
 [docs/MANUAL.md](docs/MANUAL.md).
 
 ## Four views

@@ -1,4 +1,6 @@
-# Fingertip Synth: the manual
+# Caprice: the manual
+
+Caprice was called Fingertip Synth until i1.06.
 
 This manual was written for **1.0.0**, the last version that ran only on your
 own computer. The web version (i1.xx) plays the same way, so everything about
