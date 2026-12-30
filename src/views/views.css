@@ -1071,6 +1071,10 @@ body.settings-open:not([data-view='standard']) .panel {
 @media (max-width: 820px) {
   .view-bar {
     flex-wrap: wrap;
+    /* Here the page does scroll. The bar stays in sight. */
+    position: sticky;
+    z-index: 20;
+    top: 0;
   }
   #app {
     overflow: visible;
