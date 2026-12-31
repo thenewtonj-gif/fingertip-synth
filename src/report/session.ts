@@ -9,6 +9,7 @@
 //    a file from last year come in the same way.
 // =============================================================================
 
+import { APP_NAME } from '../version';
 import type { Point3, Side } from '../types';
 import { LANDMARK_NAMES } from '../tracking/hand-model';
 import { FORMAT_NAME } from '../recorder/csv-format';
@@ -48,7 +49,7 @@ export function parseMeta(text: string): SessionMeta {
   } catch {
     throw new Error('The info file (..._meta.json) could not be read.');
   }
-  if (meta?.format !== FORMAT_NAME) throw new Error('This is not a Fingertip Synth recording.');
+  if (meta?.format !== FORMAT_NAME) throw new Error(`This is not a ${APP_NAME} recording.`);
   const major = String(meta.formatVersion ?? '0').split('.')[0];
   if (major !== '1') throw new Error(`This recording uses format ${meta.formatVersion}, which this version of the app cannot read.`);
   return meta;

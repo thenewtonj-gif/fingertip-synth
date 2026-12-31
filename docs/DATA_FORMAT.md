@@ -1,4 +1,7 @@
-# Fingertip Synth session data format
+# Caprice session data format
+
+Caprice was called Fingertip Synth until i1.06. The format keeps its old name, so
+that recordings from every version can be read the same way.
 
 **Format name:** `fingertip-synth-session`  
 **Format version:** `1.6`

@@ -24,7 +24,7 @@ describe('RecordingLibrary without a browser database (a private window)', () =>
   });
 
   it('refuses files that are not recordings', async () => {
-    await expect(new RecordingLibrary(undefined).add('a', '{}', new Blob(['x']))).rejects.toThrow('not a Fingertip Synth recording');
+    await expect(new RecordingLibrary(undefined).add('a', '{}', new Blob(['x']))).rejects.toThrow('not a Caprice recording');
   });
 });
 

@@ -95,7 +95,7 @@ describe('damaged and unusual recordings', () => {
   const csv = readFileSync(`analysis/${fixture.tapping.file}_frames.csv`, 'utf8').split('\n');
 
   it('refuses files that are not recordings', () => {
-    expect(() => parseMeta('{"a": 1}')).toThrow('not a Fingertip Synth recording');
+    expect(() => parseMeta('{"a": 1}')).toThrow('not a Caprice recording');
     expect(() => parseMeta('oops')).toThrow('could not be read');
     expect(() => parseMeta(JSON.stringify({ ...JSON.parse(meta), formatVersion: '2.0' }))).toThrow('format 2.0');
     expect(() => new Session('a,b\n1,2', parseMeta(meta), 'x')).toThrow('columns');

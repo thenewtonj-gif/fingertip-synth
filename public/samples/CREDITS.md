@@ -13,6 +13,6 @@ removal, some pitch correction).
 **Licence of the samples: Creative Commons Attribution 3.0 (CC BY 3.0)**,
 https://creativecommons.org/licenses/by/3.0/
 
-Fingertip Synth uses a subset of the notes (about one recording every three
+Caprice (called Fingertip Synth until i1.06) uses a subset of the notes (about one recording every three
 half steps); the files themselves are unchanged. If you share the app or
 recordings made with these sounds, keep this credit with them.
