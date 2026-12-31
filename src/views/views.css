@@ -42,6 +42,12 @@ body {
 .brand {
   white-space: nowrap;
 }
+/* The thin line in "Caprice | View:" (i1.08). */
+.brand-line {
+  margin: 0 3px;
+  font-weight: 400;
+  opacity: 0.5;
+}
 .view-buttons {
   display: flex;
   border: 1px solid var(--panel-edge);
