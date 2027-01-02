@@ -153,6 +153,8 @@ export type PanelHandlers = {
   onLoopRecord(): void;
   onLoopPlay(): void;
   onLoopUndo(): void;
+  /** The A key: play or stop the chord sequence (i1.09, ui/sequence-panel.ts). */
+  onSequence(): void;
   /** "Open reports" (or the O key): the window with all recordings and their reports (i1.00). */
   onReports(): void;
   /** The V, F and H keys: next view, full screen, hide the menus (i1.02, views/view-switch.ts). */
@@ -383,6 +385,7 @@ export class Panel {
       else if (key === 'l' && !event.repeat) handlers.onLoopRecord();
       else if (key === 's' && !event.repeat) handlers.onLoopPlay();
       else if (key === 'u' && !event.repeat) handlers.onLoopUndo();
+      else if (key === 'a' && !event.repeat) handlers.onSequence();
       else if (key === 'o') handlers.onReports();
       else if (key === 'v' && !event.repeat) handlers.onStepView(event.shiftKey ? -1 : 1);
       else if (key === 'f' && !event.repeat) handlers.onFullScreen();

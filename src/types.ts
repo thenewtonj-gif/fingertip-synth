@@ -281,6 +281,11 @@ export type VoiceCommand = {
   voice: number;
   /** true only on the frame where a NEW note starts, so the synth restarts the note. */
   attack: boolean;
+  /**
+   * With `attack`: start the note at this moment (seconds on the sound card's
+   * clock) instead of at once. Lets a chord fall exactly on the beat (i1.09).
+   */
+  startAt?: number;
   /** Pitch as a MIDI note number (60 = middle C, +1 = one half step up). */
   midi: number;
   /** The same pitch in hertz (vibrations per second). */

@@ -17,8 +17,15 @@ normal ranges from published studies (**Reports**, then **Big picture**). They a
 webcam, for fun and for comparing. **They are not a diagnosis, and this is not
 a medical device.**
 
-This is web version **i1.07**. The full guide to playing, settings and code is
+This is web version **i1.09**. The full guide to playing, settings and code is
 [docs/MANUAL.md](docs/MANUAL.md).
+
+## New in i1.09: chord sequences
+
+Way of playing **7**. Write a row of chords (`C Am F x2 G7`, or `I vi IV V` to
+follow the key), press **A**, and shape each chord with your hands: one hand
+sets its notes, the other its loudness. See
+[the manual](docs/MANUAL.md#3-how-to-play).
 
 ## Four views
 

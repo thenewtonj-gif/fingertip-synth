@@ -35,7 +35,7 @@
          Buttons with data-view-button change the view (src/views/view-switch.ts).
          ===================================================================== -->
     <header id="view-bar" class="view-bar">
-      <b class="brand"><span data-app-name>Caprice</span> View:</b>
+      <b class="brand"><span data-app-name>Caprice</span> <span class="brand-line">|</span> View:</b>
       <div class="view-buttons" role="group" aria-label="View">
           <button data-view-button="standard" title="Everything in one panel">Standard</button>
           <button data-view-button="musician" title="Big chord names, sounds, beat and loops">Musician</button>
@@ -144,6 +144,12 @@
           <div id="beat-hud" class="beat-hud" hidden>
             <div id="beat-lights" class="beat-lights"></div>
             <span id="loop-message"></span>
+          </div>
+
+          <!-- The chord sequence, with the present chord lit (i1.09). -->
+          <div id="sequence-strip" class="sequence-strip" hidden>
+            <ol id="sequence-chords"></ol>
+            <p id="sequence-caption"></p>
           </div>
 
           <!-- Live gesture numbers ("Show numbers" checkbox). -->
@@ -323,6 +329,30 @@
             <button id="clear-drones-button" disabled title="Stop all drones (X)">Clear drones</button>
           </div>
           <p id="drone-status" class="status" hidden></p>
+        </section>
+
+        <!-- ----- Chords written beforehand, shaped by the hands (i1.09) ----- -->
+        <section data-panel-in="musician engineering">
+          <h2>Chord sequence</h2>
+          <label>Start from <select id="sequence-preset"></select></label>
+          <label>Chords <textarea id="sequence-text" rows="2" spellcheck="false" autocomplete="off" placeholder="C Am F x2 G7"></textarea></label>
+          <div class="chord-buttons">
+            <div id="sequence-palette" role="group" aria-label="Add a chord of this key"></div>
+            <button id="sequence-remove" title="Take away the last chord">Remove last</button>
+          </div>
+          <p id="sequence-message" class="status" hidden></p>
+          <label
+            >Change chords
+            <select id="sequence-change">
+              <option value="beat">With the beat</option>
+              <option value="hand">By hand (close and open)</option>
+            </select>
+          </label>
+          <label>Each chord lasts <select id="sequence-length"></select></label>
+          <div class="row">
+            <button id="sequence-play" disabled title="Play or stop the chord sequence (A)">Play sequence</button>
+          </div>
+          <p class="hint">Names (C, Am7, F/G) stay as written. Numbers (I, vi, V7) follow the key. Add x2 to hold a chord twice as long. The speed is the Tempo below.</p>
         </section>
 
         <!-- ----- Drums to play along with, and the looper (v0.10) ----- -->
@@ -553,7 +583,7 @@
         <ol>
           <li>In <b>Way of playing</b> you start with chords: each raised finger of your playing hand is a note. Raise two or three together.</li>
           <li>The panel lists what each hand does in the current way of playing. Read those few lines first.</li>
-          <li>Press the number keys <b>1</b> to <b>6</b> to try the other ways. <b>5</b> adds a theremin to your other hand, and <b>6</b> makes both hands theremins.</li>
+          <li>Press the number keys <b>1</b> to <b>7</b> to try the other ways. <b>5</b> adds a theremin to your other hand, <b>6</b> makes both hands theremins, and <b>7</b> plays a chord sequence that your hands shape (<b>A</b> starts it).</li>
           <li>Pick another <b>Sound</b>, or press <b>B</b> for a drum beat. <b>Esc</b> stops all sound.</li>
         </ol>
         <h2>The four views</h2>

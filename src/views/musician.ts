@@ -54,8 +54,9 @@ export class MusicianView implements ScreenView {
     return { showNumbers: false, showPiano: true };
   }
 
-  onFrame({ frame, key, scale, band }: Moment): void {
+  onFrame({ frame, key, scale, band, sequenceChord }: Moment): void {
     const now = nowPlaying(frame.voices, key);
+    if (sequenceChord && now.notes) now.chord = sequenceChord; // its name is known, even with one finger up (i1.09)
     // The last chord stays, dimmed, so that you can still read what you just played.
     const sounding = now.notes !== '';
     this.chord.classList.toggle('resting', !sounding);

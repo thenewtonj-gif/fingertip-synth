@@ -31,12 +31,12 @@ import type { SoundPreset } from './sound-preset';
 // -----------------------------------------------------------------------------
 
 export type Voice = {
-  /** Start a new note at this pitch (Hz) and strength (0..1). */
-  start(frequency: number, level: number): void;
+  /** Start a new note at this pitch (Hz) and strength (0..1), now or at a moment soon (sound card seconds). */
+  start(frequency: number, level: number, at?: number): void;
   /** Move a sounding note to a new pitch: a slide (synth) or a new strike (samples). */
   glide(frequency: number, seconds: number): void;
-  /** Let the note fade out. */
-  stop(): void;
+  /** Let the note fade out, now or at a moment soon. A note that has not begun yet is called off. */
+  stop(at?: number): void;
   /** Change the shape of notes (attack, release ...) without rebuilding. */
   setEnvelope(envelope: SoundPreset['envelope']): void;
   /** Throw the voice away. */
@@ -84,6 +84,8 @@ export function buildSynthVoice(preset: SoundPreset, output: Tone.ToneAudioNode)
   oscillator.chain(filter, envelope, loudness, output);
   oscillator.start(); // runs forever; the closed envelope keeps it silent
 
+  let startsAt = 0; // when the latest note begins
+
   const voice: Voice = {
     filter,
     loudness,
@@ -93,8 +95,9 @@ export function buildSynthVoice(preset: SoundPreset, output: Tone.ToneAudioNode)
     frequency: 440,
     isDisposed: false,
 
-    start(frequency, level) {
-      const now = Tone.now();
+    start(frequency, level, at = 0) {
+      const now = Math.max(Tone.now(), at);
+      startsAt = now;
       // Jump straight to the new pitch (no slide), then open the envelope.
       oscillator.frequency.cancelScheduledValues(now);
       oscillator.frequency.setValueAtTime(frequency, now);
@@ -106,9 +109,11 @@ export function buildSynthVoice(preset: SoundPreset, output: Tone.ToneAudioNode)
       oscillator.frequency.rampTo(frequency, seconds); // slide to the new pitch
       voice.frequency = frequency;
     },
-    stop() {
+    stop(at = 0) {
       if (voice.isDisposed) return; // already thrown away (the sound was changed)
-      envelope.triggerRelease(Tone.now()); // let the note fade out
+      const now = Math.max(Tone.now(), at);
+      if (now < startsAt) envelope.cancel(startsAt); // it was booked but has not begun: call it off (i1.09)
+      envelope.triggerRelease(now); // let the note fade out
       voice.isOn = false;
     },
     setEnvelope(shape) {
@@ -199,8 +204,8 @@ export function buildSampleVoice(preset: SoundPreset, samples: SampleSet, output
     frequency: 440,
     isDisposed: false,
 
-    start(frequency, strength) {
-      const now = Tone.now();
+    start(frequency, strength, at = 0) {
+      const now = Math.max(Tone.now(), at);
       sampler.releaseAll(now); // one note per voice
       sampler.triggerAttack(frequency, now, strength);
       level = strength;
@@ -211,9 +216,9 @@ export function buildSampleVoice(preset: SoundPreset, samples: SampleSet, output
       // A recording cannot slide: strike the new pitch instead.
       voice.start(frequency, level);
     },
-    stop() {
+    stop(at = 0) {
       if (voice.isDisposed) return;
-      sampler.releaseAll(Tone.now());
+      sampler.releaseAll(Math.max(Tone.now(), at));
       voice.isOn = false;
     },
     setEnvelope(shape) {

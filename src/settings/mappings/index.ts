@@ -9,6 +9,7 @@
 // =============================================================================
 
 import type { MappingPreset } from '../../mapping/mapping';
+import { chordSequenceMapping } from './chord-sequence';
 import { chordsMapping } from './chords';
 import { dualThereminMapping } from './dual-theremin';
 import { firstStepsMapping } from './first-steps';
@@ -17,7 +18,8 @@ import { performanceMapping } from './performance';
 import { thereminChordsMapping } from './theremin-chords';
 
 // New presets go at the end, so the number keys keep picking the same ways of
-// playing: Theremin + chords is key 5 (v0.3), Dual theremin key 6 (v0.7).
+// playing: Theremin + chords is key 5 (v0.3), Dual theremin key 6 (v0.7),
+// Chord sequence key 7 (i1.09).
 export const MAPPINGS: MappingPreset[] = [
   chordsMapping,
   performanceMapping,
@@ -25,6 +27,7 @@ export const MAPPINGS: MappingPreset[] = [
   firstStepsMapping,
   thereminChordsMapping,
   dualThereminMapping,
+  chordSequenceMapping,
 ];
 
 /** Find a mapping preset by its id. Complains loudly about ids that do not exist. */

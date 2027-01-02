@@ -28,7 +28,7 @@ import { LANDMARK_NAMES } from '../tracking/hand-model';
 export const FORMAT_NAME = 'fingertip-synth-session';
 
 /** Raise this whenever columns are added, removed, renamed or change meaning. */
-export const FORMAT_VERSION = '1.6';
+export const FORMAT_VERSION = '1.7';
 
 /** The timing columns at the start of every line. */
 export const TIMING_COLUMNS = ['frame', 't_ms', 't_arrival_ms', 'camera_frame'] as const;

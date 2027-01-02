@@ -420,5 +420,5 @@ function wrap(value: number, size: number): number {
 //    [x] Chords on any scale step and chord naming (built in v0.2, above).
 //    [ ] Chords from OUTSIDE the key (borrowed chords, secondary dominants).
 //    [ ] Other tunings (just intonation, quarter tones, A4 = 432).
-//    [ ] Song mode: a list of keys or chords that a gesture steps through.
+//    [x] Song mode: a list of chords (built in i1.09, chord-sequence.ts).
 // =============================================================================

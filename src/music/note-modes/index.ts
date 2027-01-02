@@ -14,6 +14,7 @@ import { createFingerMode } from './finger-mode';
 import { createFreeMode } from './free-mode';
 import { createIntervalMode } from './interval-mode';
 import type { NoteMode, NoteModeId } from './note-mode';
+import { createSequenceMode } from './sequence-mode';
 import { createShapeMode } from './shape-mode';
 
 export function createNoteMode(id: NoteModeId): NoteMode {
@@ -24,6 +25,8 @@ export function createNoteMode(id: NoteModeId): NoteMode {
       return createFingerMode(); // finger = note: the palm picks a chord
     case 'shape':
       return createShapeMode(); // placeholder: silent until it is built
+    case 'sequence':
+      return createSequenceMode(); // written chords, shaped by the hand (i1.09)
     case 'interval':
       return createIntervalMode(); // placeholder: silent until it is built
   }

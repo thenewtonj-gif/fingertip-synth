@@ -164,6 +164,65 @@ body {
   background: #ffd166; /* beat 1 */
 }
 
+/* The chord sequence on the picture, and its buttons in the panel (i1.09). */
+.sequence-strip {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 94%;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.6);
+  text-align: center;
+  pointer-events: none;
+}
+.sequence-strip[hidden] {
+  display: none;
+}
+.sequence-strip ol {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sequence-strip li {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 18px;
+  font-weight: 600;
+}
+.sequence-strip li.on {
+  background: #ffd166;
+  color: #14161a;
+}
+.sequence-strip small {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.sequence-strip p {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+.chord-buttons,
+.chord-buttons > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chord-buttons {
+  margin-bottom: 8px;
+}
+.chord-buttons button {
+  padding: 4px 9px;
+}
+
 /* Two rows of buttons in a row need a little air between them. */
 .row + .row {
   margin-top: 8px;

@@ -80,6 +80,9 @@ export type BandView = {
 /** News for the recording. `atPerfMs` is the moment it is heard, on the page's clock. */
 export type BandNews = (type: 'drums' | 'loop', details: Record<string, unknown>, atPerfMs: number) => void;
 
+/** A beat for the chord sequence: when it falls, on the sound card's clock (seconds) and the page's (ms). */
+export type DueBeat = { at: number; atPerfMs: number; beatsPerBar: number };
+
 type Take = { id: number; start: number; end: number; begun: boolean };
 
 export class Band {
@@ -103,6 +106,12 @@ export class Band {
   private booked = new Set<{ source: Tone.ToneBufferSource; frame: number }>();
   /** Beats handed out lately, so the screen can show the one being heard. */
   private beats: { frame: number; inBar: number; beatsPerBar: number }[] = [];
+
+  /** The chord sequence (i1.09) follows the clock too, from a first bar line on. */
+  private sequenceOn = false;
+  private sequenceFrom = 0;
+  private sequenceBegun = false;
+  private sequenceBeats: { frame: number; beatsPerBar: number }[] = [];
 
   private layers: number[] = [];
   private take: Take | null = null;
@@ -158,6 +167,39 @@ export class Band {
     this.unbook();
     this.tell('drums', { action: 'stop' }, this.now());
     this.stopClockIfIdle();
+  }
+
+  // ---------------------------------------------------------------------------
+  //  The chord sequence (i1.09): only its beats. The notes are made elsewhere.
+  // ---------------------------------------------------------------------------
+
+  get sequenceRunning(): boolean {
+    return this.sequenceOn;
+  }
+
+  /** Count beats for the sequence: from the next bar if drums or loops are playing, else at once. */
+  startSequence(): void {
+    if (this.sequenceOn) return;
+    this.sequenceOn = true;
+    this.sequenceBegun = false;
+    this.sequenceBeats = [];
+    this.sequenceFrom = this.clock.isRunning ? this.clock.nextBar(this.now()) : this.startClock();
+  }
+
+  stopSequence(): void {
+    if (!this.sequenceOn) return;
+    this.sequenceOn = false;
+    this.sequenceBeats = [];
+    this.stopClockIfIdle();
+  }
+
+  /** The sequence's beats that fall before `leadSeconds` from now. Each is handed over once. */
+  takeSequenceBeats(leadSeconds: number): DueBeat[] {
+    const until = this.now() + leadSeconds * this.rate;
+    const count = this.sequenceBeats.filter((beat) => beat.frame <= until).length;
+    return this.sequenceBeats
+      .splice(0, count)
+      .map(({ frame, beatsPerBar }) => ({ at: frame / this.rate, atPerfMs: this.perfMsAt(frame), beatsPerBar }));
   }
 
   setPattern(pattern: BeatPattern): void {
@@ -295,8 +337,9 @@ export class Band {
     this.stopClockIfIdle();
   }
 
-  /** Silence: drums and loops stop. The layers are kept. */
+  /** Silence: drums, loops and the chord sequence stop. The layers are kept. */
   stop(): void {
+    this.stopSequence();
     this.cancelTake();
     this.stopLoops();
     this.stopDrums();
@@ -320,7 +363,7 @@ export class Band {
   }
 
   private stopClockIfIdle(): void {
-    if (this.drumsOn || this.loopsOn || this.take || !this.clock.isRunning) return;
+    if (this.drumsOn || this.loopsOn || this.sequenceOn || this.take || !this.clock.isRunning) return;
     this.clock.stop();
     this.unbook();
     this.beats = [];
@@ -335,6 +378,10 @@ export class Band {
     }
     for (const tick of this.clock.advance(now + this.settings.lookAheadSeconds * this.rate)) {
       if (tick.beat) this.beats.push({ frame: tick.frame, ...tick.beat });
+      if (tick.beat && this.sequenceOn && tick.frame >= this.sequenceFrom && (this.sequenceBegun || tick.beat.inBar === 0)) {
+        this.sequenceBegun = true;
+        this.sequenceBeats.push({ frame: tick.frame, beatsPerBar: tick.beat.beatsPerBar });
+      }
       if (tick.frame < now - 0.02 * this.rate) continue; // the page was held up: better no hit than a late one
       if (tick.frame < this.countInUntil && tick.beat) this.book({ drum: tick.beat.inBar === 0 ? 'clickHigh' : 'click', level: 1 }, tick.frame);
       if (this.drumsOn && tick.frame >= this.drumsFrom) for (const hit of tick.hits) this.book(hit, tick.frame);
@@ -364,8 +411,13 @@ export class Band {
   }
 
   private tell(type: 'drums' | 'loop', details: Record<string, unknown>, frame: number): void {
+    this.news(type, details, this.perfMsAt(frame));
+  }
+
+  /** When the sound of this frame is heard, on the page's clock. */
+  private perfMsAt(frame: number): number {
     const now = performance.now();
-    this.news(type, details, now + (frame / this.rate - audioTimeAt(now)) * 1000);
+    return now + (frame / this.rate - audioTimeAt(now)) * 1000;
   }
 
   // ---------------------------------------------------------------------------
