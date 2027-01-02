@@ -24,6 +24,8 @@ import type { CaptureSettings } from '../capture/camera';
 import type { FeatureSettings } from '../features/features';
 import type { MappingSettings } from '../mapping/mapping';
 import type { NoteSettings } from '../music/note-modes/note-mode';
+import type { SequenceShapeSettings } from '../music/note-modes/sequence-mode';
+import type { ChordLength } from '../music/chord-sequence';
 import type { KeyName } from '../music/theory';
 import type { RecorderSettings } from '../recorder/recorder';
 import type { SustainGateSettings } from '../music/sustain-gate';
@@ -57,6 +59,8 @@ export type Settings = {
   synth: Omit<SynthSettings, 'wahOctaves' | 'wahResonance'>;
   /** The drums and the looper (v0.10). The beats are in settings/beats.ts. */
   band: BandSettings;
+  /** The chord sequence (i1.09): what it starts with, and how the hand shapes it. */
+  sequence: SequenceShapeSettings & { chords: string; length: ChordLength; change: 'beat' | 'hand' };
   visuals: VisualSettings;
   /** The piano keys under the picture (v0.7). */
   piano: PianoSettings;
@@ -334,6 +338,26 @@ export const SETTINGS: Settings = {
     maxLayers: 8,
     leadBeats: 2, //           at least this many beats to get your hands ready before a loop records
     lookAheadSeconds: 0.2, //  how far ahead drum hits are booked. Raise it if the drums stumble
+  },
+
+  // ---------------------------------------------------------------------------
+  //  7c. CHORD SEQUENCE (i1.09): music/note-modes/sequence-mode.ts
+  // ---------------------------------------------------------------------------
+  sequence: {
+    chords: 'I V vi IV', //  what is in the box the first time (more in settings/progressions.ts)
+    length: '1-bar', //      '1-beat' | '2-beats' | '1-bar' | '2-bars'
+    change: 'beat', //       'beat' = the chords come by themselves | 'hand' = close and open the hand
+    bottomY: 0.85, //        palm this low on screen = the lowest shape (0 = top, 1 = bottom)
+    topY: 0.2, //            palm this high = the highest
+    lowest: 45, //           the chord's lowest note goes from about A2 ...
+    highest: 69, //          ... to about A4 (MIDI numbers, 60 = middle C)
+    restingLowest: 48, //    with no hand in the picture: about C3
+    stickiness: 1, //        half steps of slack before the shape changes. Raise it if notes flicker
+    openAt: 0.55, //         spread (Show numbers) above this = open shape ...
+    closeAt: 0.4, //         ... below this = close again
+    bassFrom: 33, //         the thumb's bass note: from A1 up
+    fistMs: 80, //           by hand: a fist this long, then opening = next chord
+    leadSeconds: 0.07, //    chords are booked this early. Must be longer than one camera picture (0.042 at 24 fps)
   },
 
   // ---------------------------------------------------------------------------

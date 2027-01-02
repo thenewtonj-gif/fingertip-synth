@@ -48,6 +48,8 @@ import type { NoteMode } from './music/note-modes';
 import { createNoteMode } from './music/note-modes';
 import type { KeyName, ScaleName, Spelling } from './music/theory';
 import { KEY_NAMES, SCALE_NAMES, setSpelling, stepKey } from './music/theory';
+import { ChordSequencer, chordsOfKey, readSequence } from './music/chord-sequence';
+import type { ChordLength } from './music/chord-sequence';
 import { SustainGate } from './music/sustain-gate';
 import { Theremin } from './music/theremin';
 import type { ThereminSettings, ThereminStyle, ThereminView } from './music/theremin';
@@ -67,6 +69,7 @@ import { RecordingLibrary, personWith } from './recorder/library';
 import { LAYOUTS, findLayout } from './settings/layouts';
 import { MAPPINGS, findMapping } from './settings/mappings';
 import { BEATS, findBeat } from './settings/beats';
+import { PROGRESSIONS } from './settings/progressions';
 import { SETTINGS } from './settings/settings';
 import { SOUNDS, findSound } from './settings/sounds';
 import { thereminSound } from './settings/sounds/theremin';
@@ -85,6 +88,8 @@ import { CONTROL_DEFAULTS, SECOND_MELODY_VOICE, SIDES, isOn, otherSide } from '.
 import type { PanelState, ThumbChoice, ToggleName } from './ui/controls';
 import { Panel } from './ui/controls';
 import { BandPanel } from './ui/band-panel';
+import { SequencePanel } from './ui/sequence-panel';
+import type { ChordChange } from './ui/sequence-panel';
 import { ReportWindow } from './ui/report-window';
 import { setUpHelp } from './ui/help';
 import { formatNumbers } from './ui/numbers';
@@ -141,6 +146,8 @@ const state = {
   loopBars: SETTINGS.band.loopBars,
   drumLevel: SETTINGS.band.drumLevel,
   loopLevel: SETTINGS.band.loopLevel,
+  /** The chord sequence as written, and who changes its chords (i1.09). */
+  sequence: rememberedSequence(),
   /** How the theremin sings (v0.8, the "Theremin style" menu): one note, or every finger. */
   thereminStyle: SETTINGS.theremin.style as ThereminStyle,
   /** The sustain gate's verdict on the current fist, for the status line ('' = pedal up). */
@@ -186,6 +193,8 @@ const smoother = new HandSmoother({ ...SETTINGS.smoothing, enabled: state.smooth
 const featureExtractor = new FeatureExtractor(SETTINGS.features); //                      4 FEATURES
 const mapper = new Mapper(state.mapping, SETTINGS.mapping); //                            5 MAPPING
 let noteMode: NoteMode = createNoteMode(state.mapping.noteMode); //                       6 MUSIC
+const sequencer = new ChordSequencer(); //                                                6 MUSIC (the chord sequence, i1.09)
+sequencer.length = state.sequence.length;
 const sustainGate = new SustainGate(SETTINGS.sustainGate); //                              6 MUSIC (pedal check)
 const theremin = new Theremin(); //                                                       6 MUSIC (theremin hand, v0.3)
 const secondTheremin = new Theremin(SECOND_MELODY_VOICE); //                              6 MUSIC (the playing hand in Dual theremin, v0.7)
@@ -377,6 +386,9 @@ function processFrame(clock: FrameClock): void {
   frame.controls.sustain = pedal.sustain ? 1 : 0;
   state.pedalMessage = pedal.message;
 
+  // The chord sequence (i1.09): has a beat fallen due that brings the next chord?
+  const struckAt = isSequence() ? followBeat() : null;
+
   // In Dual theremin (v0.7) the playing hand is a theremin too: no finger notes.
   frame.voices = isDualTheremin() ? [] : noteMode.update({
     features: frame.features,
@@ -388,6 +400,9 @@ function processFrame(clock: FrameClock): void {
     fingers: playingFingers(),
     onMove: state.mapping.onMove,
     settings: noteSettings(),
+    sequence: isSequence()
+      ? { sequencer, shape: SETTINGS.sequence, playing: band?.sequenceRunning ?? false, byHand: state.sequence.change === 'hand', struckAt }
+      : undefined,
   });
   sustainGate.noteVoices(frame.voices, clock.timeMs); // the gate remembers when each note was struck
 
@@ -426,6 +441,15 @@ function processFrame(clock: FrameClock): void {
 
   // The drums and loops keep their own time (synth/band.ts); here only their lights.
   if (band) bandPanel.show(band.view(), bandBlocked());
+  sequencePanel.show({
+    inUse: isSequence(),
+    playing: band?.sequenceRunning ?? false,
+    change: state.sequence.change,
+    chords: sequencer.chords,
+    index: sequencer.index,
+    caption: frame.voices.length ? (noteMode.caption?.() ?? '') : '',
+    blocked: !band || bandBlocked(),
+  });
 
   // ----- 8 VISUALS: draw the picture ----------------------------------------------
   // The open view (i1.02) may change what is drawn, and add its own.
@@ -441,6 +465,7 @@ function processFrame(clock: FrameClock): void {
     running: runningTest,
     banner: banner ? { of: testView ? 'test' : 'setup', view: banner } : null,
     brightness: pictureBrightness,
+    sequenceChord: isSequence() ? sequencer.chord?.name : undefined,
     listen: () => synth?.listen() ?? null,
   };
   const view = views.current;
@@ -456,7 +481,7 @@ function processFrame(clock: FrameClock): void {
     theremins: (instrumentShown ? activeTheremins() : [])
       .map(({ instrument }) => instrument.view())
       .filter((view): view is ThereminView => view !== null),
-    hideKeyboard: isDualTheremin(),
+    hideKeyboard: isDualTheremin() || isSequence(),
     underHands: view.drawOnPicture && ((ctx) => view.drawOnPicture!(ctx, moment)),
     measurement: view.showsInstructions ? undefined : (banner ?? undefined),
   });
@@ -531,6 +556,11 @@ function isDualTheremin(): boolean {
   return state.mapping.playHand === 'theremin' && state.mapping.controlHand === 'theremin';
 }
 
+/** Is the current way of playing the chord sequence? (i1.09) */
+function isSequence(): boolean {
+  return state.mapping.noteMode === 'sequence';
+}
+
 /** The theremins in use and the hand each one follows: none, one, or two (Dual theremin). */
 function activeTheremins(): { instrument: Theremin; side: Side }[] {
   if (state.mapping.controlHand !== 'theremin') return [];
@@ -600,12 +630,15 @@ function rebuildLayout(): void {
   // are still raised strike their NEW notes on the next frame.
   noteMode.reset();
   sustainGate.reset();
+  readChords(); // chords written as numbers follow the key
 }
 
 function setMapping(id: string): void {
   state.mapping = findMapping(id);
   mapper.setPreset(state.mapping);
   noteMode = createNoteMode(state.mapping.noteMode); // a fresh note mode: all notes off
+  band?.stopSequence();
+  sequencer.rewind();
   theremin.reset();
   secondTheremin.reset();
   refreshDroneStatus(); // drones keep sounding, but the button may change
@@ -945,6 +978,80 @@ const bandPanel = new BandPanel(BEATS, SETTINGS.band, {
   onClear: () => withBand((b) => b.clearLoops()),
 });
 
+// ----- The chord sequence (i1.09) ---------------------------------------------------
+
+type SequenceState = { text: string; length: ChordLength; change: ChordChange };
+
+/** The sequence from last time, kept in this browser. */
+function rememberedSequence(): SequenceState {
+  const start: SequenceState = { text: SETTINGS.sequence.chords, length: SETTINGS.sequence.length, change: SETTINGS.sequence.change };
+  try {
+    const text = browserStorage()?.getItem('fingertip-synth.sequence');
+    if (text) start.text = text;
+  } catch {
+    // storage blocked: start with the first one
+  }
+  return start;
+}
+
+/** Turn the text into chords, in the present key. What cannot be read is left out and reported. */
+function readChords(): void {
+  const { chords, unknown } = readSequence(state.sequence.text, state.key, state.scale);
+  sequencer.setChords(chords);
+  if (chords.length === 0) band?.stopSequence();
+  sequencePanel.setPalette(chordsOfKey(state.key, state.scale));
+  sequencePanel.setUnknown(unknown, chords.length === 0);
+}
+
+/** Move the sequence along with the clock. Returns when a new chord is due (sound card seconds), or null. */
+function followBeat(): number | null {
+  let struckAt: number | null = null;
+  for (const beat of band?.takeSequenceBeats(SETTINGS.sequence.leadSeconds) ?? []) {
+    if (!sequencer.beat(beat.beatsPerBar)) continue;
+    struckAt = beat.at;
+    recorder.addEventAt('chord', beat.atPerfMs, { name: sequencer.chord?.name, index: sequencer.index });
+  }
+  return struckAt;
+}
+
+/** The Play sequence button and the A key. From another way of playing it changes to this one first. */
+function toggleSequence(): void {
+  if (!band || bandBlocked()) return;
+  if (!isSequence()) setMapping('chord-sequence');
+  const wasPlaying = band.sequenceRunning;
+  band.stopSequence();
+  sequencer.rewind();
+  noteMode.reset();
+  if (!wasPlaying && state.sequence.change === 'beat' && sequencer.chords.length > 0) band.startSequence();
+}
+
+const sequencePanel = new SequencePanel(PROGRESSIONS, state.sequence, {
+  onText: (text) => {
+    state.sequence.text = text;
+    readChords();
+    noteMode.reset(); // the chord under your fingers may be another one now
+    recorder.addEvent('setting', { name: 'sequence', value: text });
+    try {
+      browserStorage()?.setItem('fingertip-synth.sequence', text);
+    } catch {
+      // storage blocked or full: it still works for this visit
+    }
+  },
+  onLength: (length) => {
+    state.sequence.length = length;
+    sequencer.length = length;
+    recorder.addEvent('setting', { name: 'sequenceLength', value: length });
+  },
+  onChange: (change) => {
+    state.sequence.change = change;
+    band?.stopSequence();
+    sequencer.rewind();
+    noteMode.reset();
+    recorder.addEvent('setting', { name: 'sequenceChange', value: change });
+  },
+  onPlay: toggleSequence,
+});
+
 // ----- Drones (v0.7): keep the theremin's note sounding ----------------------------
 
 /**
@@ -1213,6 +1320,7 @@ function sessionFacts(cam: Camera, track: Tracker): SessionFacts {
       fixedSound: { brightness: isRouted('brightness') ? undefined : state.brightness, room: isRouted('reverb') ? undefined : state.room },
       sustainGate: SETTINGS.sustainGate,
       switchDebounceMs: { on: SETTINGS.mapping.switchOnMs, off: SETTINGS.mapping.switchOffMs },
+      sequence: isSequence() ? { ...state.sequence, chords: sequencer.chords.map((c) => c.name), playing: band?.sequenceRunning ?? false } : undefined, // since i1.09
       band: bandFacts(), // since v0.10: the drums and loops as the recording started
       key: state.key,
       scale: state.scale,
@@ -1241,8 +1349,8 @@ function roleLabels(): BySide<string> {
     state.mapping.switches.some((sw) => sw.when.startsWith('control.'));
 
   const labels: BySide<string> = {};
-  labels[state.playingHand] = 'PLAY';
-  labels[otherSide(state.playingHand)] = state.mapping.controlHand === 'theremin' ? 'THEREMIN' : usesControlHand ? 'CONTROL' : '';
+  labels[state.playingHand] = isSequence() ? 'SHAPE' : 'PLAY';
+  labels[otherSide(state.playingHand)] = state.mapping.controlHand === 'theremin' ? 'THEREMIN' : isSequence() ? 'DYNAMICS' : usesControlHand ? 'CONTROL' : '';
   return labels;
 }
 
@@ -1367,6 +1475,7 @@ const panel = new Panel(
     onLoopRecord: () => withBand((b) => b.pressRecord()),
     onLoopPlay: () => withBand((b) => b.toggleLoops()),
     onLoopUndo: () => withBand((b) => b.undoLayer()),
+    onSequence: toggleSequence,
     onReports: () => void openReports(),
     onStepView: (step) => views.step(step),
     onFullScreen: () => views.toggleFullScreen(),
@@ -1416,6 +1525,7 @@ panel.setSavesToDownloads(browserStorage()?.getItem(DOWNLOAD_STORAGE_KEY) !== 'n
 setUpHelp();
 refreshSoundMenus();
 refreshPanel();
+readChords();
 refreshDroneStatus();
 panel.setName(rememberedName());
 panel.setPatientId(patients.current());
@@ -1476,6 +1586,7 @@ Object.assign(window, {
     theremin: () => theremin.view(),
     secondTheremin: () => secondTheremin.view(),
     drones,
+    sequencer,
     romTest,
     tappingTest,
     rhythmTest,

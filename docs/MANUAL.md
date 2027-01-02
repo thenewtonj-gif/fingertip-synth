@@ -635,6 +635,36 @@ note, then press **D** (or **Add drone** under Play). The note keeps sounding
 until **X** (Clear drones) or Esc. Stack up to 4; in Dual theremin one press
 catches both hands. The note snaps to the nearest scale note.
 
+**7. Chord sequence (new in i1.09).** You write the chords beforehand, under
+**Chord sequence** in the panel. They then play by themselves, and your hands
+decide how each one sounds.
+
+| Playing hand (SHAPE) | The chord |
+|---|---|
+| moves up and down | moves lower or higher, always to the nearest notes of the chord |
+| fans its fingers (all four up) | its notes spread apart (open); fingers together = close |
+| raises single fingers | index is the lowest note, pinky the highest. One after another makes a broken chord |
+| makes a fist | silence |
+| thumb out (Thumb menu: Bass or Melody) | adds the bass note |
+| leaves the picture | the whole chord plays by itself, so you can listen to what you wrote |
+
+The control hand (DYNAMICS) sets the loudness with its height, the brightness
+with its tilt and the room with its nearness. It has no pedal or pinches here.
+
+*Writing chords.* By name they stay as written: `C Am7 Fmaj7 G/B`. By number
+they follow the Key menu: `I vi7 IV V` (capitals major, small letters minor,
+`bVII` for a chord from outside the key). `F x2` lasts twice as long. Known
+endings: m, 7, maj7, m7, dim, dim7, m7b5, aug, sus2, sus4, 7sus4, 6, m6, add9,
+9, maj9, m9, 5. The buttons add the chords of the key. The browser remembers
+your last sequence.
+
+*Changing chords.* **With the beat**: press **A** or **Play sequence**. The
+Tempo slider sets the speed, and the drums (B) and loops (L) keep time with it.
+**By hand**: close your playing hand and open it, and the next chord comes.
+
+The numbers to tune are under `sequence` in `src/settings/settings.ts`, and
+the ready-made sequences are in `src/settings/progressions.ts`.
+
 **4. First steps.** One finger. Point with the index finger of the playing
 hand: left and right picks the note, up and down sets the loudness. This is
 the smallest complete instrument, and the best place to start reading the
@@ -645,6 +675,7 @@ code (`src/settings/mappings/first-steps.ts`).
 | Section | What is there |
 |---|---|
 | Play | the way of playing, with a reminder of its gestures, the playing hand, the theremin style (0.8) and the drone buttons (0.7) |
+| Chord sequence | (i1.09) the chords, how long each lasts, and who changes them: the beat or your hand |
 | Beat and loops | (0.10) the drums, their tempo and volume, and the looper |
 | Notes | key, scale, keyboard layout, how many notes (or chords) fit across, and what the thumb does (off, bass note, melody) |
 | Sound | the sound (synth sounds, recorded instruments, your own), the theremin's sound, the volume, brightness and room (when no gesture controls them), the Sound maker, a test tone and a level meter |
@@ -663,7 +694,8 @@ code (`src/settings/mappings/first-steps.ts`).
 | Space | Start the next part of a test (i1.04), or Ready in the rhythm test (0.9) |
 | W | start or stop a tremor recording while you play (0.9) |
 | K, Shift+K | next key, previous key |
-| 1, 2, 3, 4, 5, 6 | way of playing |
+| 1, 2, 3, 4, 5, 6, 7 | way of playing |
+| A | play or stop the chord sequence (i1.09) |
 | D | add a drone: keep the theremin's note sounding (0.7) |
 | X | clear the drones (0.7) |
 | G | show or hide the keyboard |
@@ -876,7 +908,11 @@ In this order, since each step depends on the one before:
    the picture: is two octaves too much? (Change `rangeSemitones`.) Watch
    the "theremin" line in the numbers for loudness and vibrato while you move
    closer and shake; tune `farSize`, `nearSize`, `shakeFrom` and `shakeFull`.
-9. **Recording.** Record ten seconds with a marker, then run the quick look
+9. **Chord sequence (i1.09).** Press 7, then A. Press N and watch **spread**
+   with your fingers together and fanned: put `openAt` and `closeAt` between
+   the two. Does the chord move too far for a small lift of the hand? Raise
+   `lowest` or lower `highest`.
+10. **Recording.** Record ten seconds with a marker, then run the quick look
    from [analysis/](../analysis/README.md) on it.
 
 ## 11. If something goes wrong

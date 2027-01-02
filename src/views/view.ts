@@ -43,6 +43,8 @@ export type Moment = {
   banner: { of: 'test' | 'setup'; view: TestView } | null;
   /** Measure the brightness of the camera picture, 0..255 (takes a moment: not for every frame). */
   brightness(): number | null;
+  /** The chord of the chord sequence, while one is in use (i1.09). */
+  sequenceChord?: string;
   /** The sound being heard now: its wave and its spectrum. */
   listen(): Listening | null;
 };

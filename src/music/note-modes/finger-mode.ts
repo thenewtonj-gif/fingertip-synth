@@ -234,5 +234,5 @@ export function createFingerMode(): NoteMode {
 //    [ ] Hand tilt picks the inversion (which chord tone is at the bottom).
 //    [ ] Strum: raising all fingers at once plays them one after another.
 //    [ ] Arpeggiator: hold fingers up and the notes repeat in a rhythm.
-//    [ ] Zones from a song: the palm steps through a chord progression.
+//    [x] A chord progression shaped by the hand (built in i1.09, sequence-mode.ts).
 // =============================================================================

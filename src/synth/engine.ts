@@ -410,7 +410,7 @@ export async function createSynth(firstPreset: SoundPreset, settings: SynthSetti
 
         const frequency = command.frequency * bendRatio;
         if (command.attack || !voice.isOn) {
-          voice.start(frequency, command.level); // a new note
+          voice.start(frequency, command.level, command.startAt); // a new note
         } else if (Math.abs(frequency - voice.frequency) > voice.frequency * 0.0001) {
           // Same note, new pitch: slide there. A command may ask for its own slide time.
           voice.glide(frequency, command.glideSeconds ?? preset.glideSeconds);
@@ -418,8 +418,10 @@ export async function createSynth(firstPreset: SoundPreset, settings: SynthSetti
       }
 
       // 2. Stop every voice that is sounding but no longer on the list.
+      // (Notes that make room for a chord booked on the beat end on that beat.)
+      const changeAt = Math.max(0, ...commands.map((command) => (command.attack && command.startAt) || 0));
       voices.forEach((voice, number) => {
-        if (voice.isOn && !wanted.has(number)) voice.stop();
+        if (voice.isOn && !wanted.has(number)) voice.stop(changeAt);
       });
       for (const group of melodyGroups) {
         group.voices.forEach((voice, i) => {

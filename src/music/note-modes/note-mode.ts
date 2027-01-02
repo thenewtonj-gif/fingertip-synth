@@ -15,6 +15,8 @@
 //                finger plays one note of it                  (built in v0.2)
 //      shape     the control hand picks a chord, the playing
 //                hand plays it                                (placeholder)
+//      sequence  the chords are written down beforehand, the
+//                playing hand shapes them                     (built in i1.09)
 //      interval  the distance between two fingertips sets
 //                the musical interval                         (placeholder)
 //
@@ -28,6 +30,8 @@ import type { BySide, Controls, FingerName, HandFeatures, Side, VoiceCommand } f
 import type { CellPosition, Layout } from '../layout';
 import type { ChordTone } from '../theory';
 import type { ThumbMelodySettings } from '../thumb-melody';
+import type { ChordSequencer } from '../chord-sequence';
+import type { SequenceShapeSettings } from './sequence-mode';
 import { remap } from '../../features/geometry';
 
 // -----------------------------------------------------------------------------
@@ -109,13 +113,25 @@ export type NoteModeInput = {
   onMove: 'retrigger' | 'glide';
   /** Thresholds and loudness settings. */
   settings: NoteSettings;
+  /** Only for the sequence mode (i1.09). */
+  sequence?: {
+    /** The chords and the place in them. */
+    sequencer: ChordSequencer;
+    shape: SequenceShapeSettings;
+    /** Is it playing with the beat now? */
+    playing: boolean;
+    /** Does the hand change the chords, instead of the beat? */
+    byHand: boolean;
+    /** A chord falls due: when, on the sound card's clock in seconds. null = none in this frame. */
+    struckAt: number | null;
+  };
 };
 
 // -----------------------------------------------------------------------------
 //  The contract
 // -----------------------------------------------------------------------------
 
-export type NoteModeId = 'free' | 'finger' | 'shape' | 'interval';
+export type NoteModeId = 'free' | 'finger' | 'shape' | 'interval' | 'sequence';
 
 export type NoteMode = {
   /** Short name used in settings files. */
@@ -132,6 +148,8 @@ export type NoteMode = {
    * such idea leave this out.
    */
   zones?(): BySide<CellPosition>;
+  /** Optional: a few words on what is being played, for the screen (i1.09). */
+  caption?(): string;
 };
 
 // -----------------------------------------------------------------------------
